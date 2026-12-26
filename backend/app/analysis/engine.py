@@ -6,8 +6,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from ..core.config import FREQUENCY_BANDS
 from ..core.store import Recording, progress
 from ..core.types import AnalysisRequest, EventMarker
+from .spectral import finite
 from .advanced import (
     analyze_microstates, cross_frequency_coupling, detect_anomalies, scalp_topography,
 )
@@ -86,7 +88,7 @@ def compute_overview(rec: Recording, job: Any = None) -> Dict[str, Any]:
         k: float(np.mean([bands[n][k] for n in bands])) for k in list(bands.values())[0]
     } if bands else {}, "dominant_frequencies": dom,
         "channels": [names[i] for i in idxs],
-        "bands_hz": {k: list(v) for k, v in __import__("..core.config", __name__, relative=1).FREQUENCY_BANDS.items()},
+        "bands_hz": {k: list(v) for k, v in FREQUENCY_BANDS.items()},
         "method": "Welch PSD (overview subset, up to 16 channels)",
         "unsupported_bands": [], "band_power": bands, "spectral_features": {},
         "psd": {}, "nyquist_hz": sf / 2, "sampling_rate": sf}}
