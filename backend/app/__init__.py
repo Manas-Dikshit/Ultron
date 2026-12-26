@@ -102,7 +102,7 @@ async def capabilities():
 
 
 @app.get(f"{API_V1_PREFIX}/session")
-async def session_info(session=None):
+async def session_info():
     from .core.http import get_session
     s = get_session(None, None, create=True)
     return {"session_id": s.session_id, "timeout_minutes": SESSION_TIMEOUT_MINUTES,
