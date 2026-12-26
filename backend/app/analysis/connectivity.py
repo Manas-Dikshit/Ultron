@@ -204,6 +204,7 @@ def graph_metrics(matrix: np.ndarray, channel_names: List[str], threshold: float
         "global_efficiency": global_eff,
         "local_efficiency": {channel_names[i]: finite(local_eff[i]) for i in range(n)},
         "communities": community,
+        "community_method": community_method,
         "n_communities": len(set(community.values())),
     }
 
