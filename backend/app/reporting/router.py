@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 
-from ...core.types import (
+from ..core.types import (
     RecordingMetadata, QualityAssessment, SpectralAnalysis,
     ConnectivityMatrix, QualityFlag, AnalysisResult
 )
