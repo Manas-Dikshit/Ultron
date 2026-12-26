@@ -5,6 +5,7 @@ import os
 import warnings
 from typing import Optional, Tuple, List, Dict, Any
 import numpy as np
+from ..core.types import ChannelInfo
 
 
 def is_valid_edf(filepath: str) -> bool:
