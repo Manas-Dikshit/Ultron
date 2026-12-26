@@ -314,7 +314,7 @@ def run_compare(rec: Recording, params: Dict[str, Any], job: Any) -> Dict[str, A
             from .spectral import FrequencyAnalysis
             fa = FrequencyAnalysis(chunk, sf)
             f, psd = fa.compute_psd_welch(0, nperseg=min(win, chunk.shape[1]))
-            for bname, (lo, hi) in __import__("..core.config", __name__, relative=1).FREQUENCY_BANDS.items():
+            for bname, (lo, hi) in FREQUENCY_BANDS.items():
                 feats.setdefault(f"{bname}_power", []).append(fa.compute_band_power(f, psd, (lo, hi)))
         return feats
 
