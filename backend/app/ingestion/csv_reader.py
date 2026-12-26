@@ -5,7 +5,7 @@ import io
 import os
 import numpy as np
 from typing import Optional, Tuple, List, Dict, Any
-from ...core.types import ChannelInfo, RecordingMetadata
+from ..core.types import ChannelInfo, RecordingMetadata
 
 
 def is_valid_csv(filepath: str) -> bool:
