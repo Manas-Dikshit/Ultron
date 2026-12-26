@@ -18,7 +18,6 @@ from sklearn.metrics import (
     confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score,
 )
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit
-from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
@@ -28,15 +27,15 @@ from .registry import MODEL_SPECS, ModelRegistry
 
 def build_classifier(kind: str, random_state: int = 42):
     if kind == "logistic_regression":
-        return make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, random_state=random_state))
+        return LogisticRegression(max_iter=1000, random_state=random_state)
     if kind == "svm":
-        return make_pipeline(StandardScaler(), SVC(kernel="rbf", probability=True, random_state=random_state))
+        return SVC(kernel="rbf", probability=True, random_state=random_state)
     if kind == "random_forest":
         return RandomForestClassifier(n_estimators=200, random_state=random_state, n_jobs=1)
     if kind == "gradient_boosting":
         return GradientBoostingClassifier(n_estimators=100, random_state=random_state)
     if kind == "lda":
-        return make_pipeline(StandardScaler(), LinearDiscriminantAnalysis())
+        return LinearDiscriminantAnalysis()
     raise ValueError(f"Unsupported model kind '{kind}'")
 
 
@@ -109,9 +108,10 @@ def train_from_csv(
     if n_splits >= 2:
         gkf = GroupKFold(n_splits=n_splits)
         for a, b in gkf.split(X_tr, y_tr, g_tr):
+            sc = StandardScaler().fit(X_tr[a])
             clf = build_classifier(classifier, seed)
-            clf.fit(X_tr[a], y_tr[a])
-            cv_pred.extend(clf.predict(X_tr[b]))
+            clf.fit(sc.transform(X_tr[a]), y_tr[a])
+            cv_pred.extend(clf.predict(sc.transform(X_tr[b])))
             cv_true.extend(y_tr[b])
     cv_metrics = evaluate_predictions(cv_true, cv_pred) if cv_true else None
 
