@@ -69,7 +69,8 @@ def main() -> int:
         cl_args = ["cl", "/nologo", "/std:c++14", "/O2", "/LD", "/EHsc",
                    *[f"/I{p}" for p in includes()], src, f"/Fe:{OUT}"]
         if vcvars:
-            cmd = ["cmd", "/c", f'call "{vcvars}" >nul && ' + " ".join(cl_args)]
+            cmd = ["cmd", "/c", f'cd /d "{vcvars.parent}" && call {vcvars.name} >nul && '
+                   + " ".join(cl_args)]
             candidates.append((cmd, "MSVC cl (vcvars)"))
         else:
             candidates.append((cl_args, "MSVC cl"))
