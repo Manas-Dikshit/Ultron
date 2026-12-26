@@ -1,127 +1,116 @@
-"""Ultron - Brain Signal Intelligence Platform - Main FastAPI Application"""
+"""Ultron - Brain Signal Intelligence Platform - FastAPI application."""
 
-import os
-from pathlib import Path
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .core.config import (
-    BASE_DIR, HOST, PORT, DEBUG, API_V1_PREFIX,
-    MAX_UPLOAD_SIZE, ALLOWED_EXTENSIONS,
-    MAX_RECORDING_DURATION, MAX_CHANNELS,
-    SESSION_TIMEOUT_MINUTES, TEMP_FILE_EXPIRY_MINUTES,
-    CORS_ORIGINS, MODELS_AVAILABLE
+    ALLOWED_EXTENSIONS, API_V1_PREFIX, CORS_ORIGINS, FREQUENCY_BANDS,
+    MAX_CHANNELS, MAX_RECORDING_DURATION, MAX_TOTAL_SAMPLES, MAX_UPLOAD_SIZE,
+    SESSION_TIMEOUT_MINUTES, ULTRON_VERSION,
 )
-from .ingestion import router as ingestion_router
-from .preprocessing import router as preprocessing_router
+from .core.native import native_info
+from .core.store import jobs, sessions
 from .analysis import router as analysis_router
+from .ingestion import router as ingestion_router
 from .models import router as models_router
+from .preprocessing import router as preprocessing_router
 from .reporting import router as reporting_router
 
-# Create directories
-BASE_DIR.mkdir(parents=True, exist_ok=True)
-DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
-# Initialize FastAPI app
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    jobs.shutdown()
+    sessions.shutdown()
+
+
 app = FastAPI(
     title="Ultron - Brain Signal Intelligence Platform",
-    description="A fully functional, research-grade computational neuroscience and brain signal intelligence platform",
-    version="0.1.0",
+    description="Research-grade computational neuroscience and EEG signal analysis API. "
+                "All results are computed from uploaded recordings; no database or external API required.",
+    version=ULTRON_VERSION,
     docs_url=f"{API_V1_PREFIX}/docs",
     redoc_url=f"{API_V1_PREFIX}/redoc",
+    lifespan=lifespan,
 )
 
-# CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
-# Include API routers
 app.include_router(ingestion_router, prefix=API_V1_PREFIX)
 app.include_router(preprocessing_router, prefix=API_V1_PREFIX)
 app.include_router(analysis_router, prefix=API_V1_PREFIX)
 app.include_router(models_router, prefix=API_V1_PREFIX)
 app.include_router(reporting_router, prefix=API_V1_PREFIX)
 
-# Serve static files (frontend build)
-frontend_dist = BASE_DIR / ".." / "frontend" / "dist"
-if frontend_dist.exists():
-    app.mount("/static", StaticFiles(directory=str(frontend_dist)), name="static")
-
 
 @app.get("/")
 async def root():
-    """Root endpoint - serve frontend or info."""
-    frontend_index = frontend_dist / "index.html" if frontend_dist.exists() else None
-    if frontend_index and frontend_index.exists():
-        return FileResponse(str(frontend_index))
     return {
         "name": "Ultron",
         "tagline": "Decode the electrical language of the brain.",
-        "version": "0.1.0",
-        "status": "initializing",
-        "message": "Upload an EEG recording to begin analysis"
+        "version": ULTRON_VERSION,
+        "api_docs": f"{API_V1_PREFIX}/docs",
+        "status": "operational",
     }
 
 
 @app.get(f"{API_V1_PREFIX}/health")
 async def health():
-    """Health check endpoint."""
     return {
         "status": "healthy",
         "service": "ultron-backend",
-        "version": "0.1.0"
+        "version": ULTRON_VERSION,
+        "native_engine": native_info(),
+        "store": sessions.stats(),
     }
 
 
 @app.get(f"{API_V1_PREFIX}/capabilities")
 async def capabilities():
-    """Get platform capabilities."""
+    from .analysis.engine import _ANALYSES
+    from .models.registry import registry
     return {
-        "supported_formats": [
-            ".edf", ".edf+", ".bdf", ".csv",
-            ".fif", ".vhdr", ".eeg", ".vmrk", ".set", ".fdt", ".mat"
-        ],
-        "analysis_modules": [
-            "signal_quality",
-            "preprocessing",
-            "frequency_analysis",
-            "time_frequency",
-            "connectivity",
-            "spatial visualization",
-            "statistical_analysis",
-            "event_related",
-            "ml_prediction",
-            "anomaly_detection"
-        ],
-        "ml_models_available": MODELS_AVAILABLE,
-        "supported_bands": list(FREQUENCY_BANDS.values()) if 'FREQUENCY_BANDS' in dir() else [],
-        "max_recording_duration": MAX_RECORDING_DURATION,
-        "max_channels": MAX_CHANNELS,
-        "max_upload_size": MAX_UPLOAD_SIZE
+        "version": ULTRON_VERSION,
+        "supported_formats": sorted(ALLOWED_EXTENSIONS),
+        "primary_formats": [".edf", ".edf+", ".bdf", ".csv"],
+        "analysis_modules": sorted(["overview", "quality"] + list(_ANALYSES.keys())),
+        "frequency_bands_hz": {k: list(v) for k, v in FREQUENCY_BANDS.items()},
+        "ml_models": registry.describe(),
+        "native_engine": native_info(),
+        "limits": {
+            "max_upload_mb": MAX_UPLOAD_SIZE // (1024 * 1024),
+            "max_duration_sec": MAX_RECORDING_DURATION,
+            "max_channels": MAX_CHANNELS,
+            "max_total_samples": MAX_TOTAL_SAMPLES,
+            "session_timeout_min": SESSION_TIMEOUT_MINUTES,
+        },
+        "privacy": "In-memory session state and temporary numerical files only; no database, telemetry or external APIs.",
     }
 
 
-@app.get(f"{API_V1_PREFIX}/")
-async def api_info():
-    """API information endpoint."""
-    return {
-        "name": "Ultron API",
-        "version": "0.1.0",
-        "docs": f"/{API_V1_PREFIX}/docs",
-        "endpoints": {
-            "recordings": f"/{API_V1_PREFIX}/recordings",
-            "health": f"/{API_V1_PREFIX}/health",
-            "capabilities": f"/{API_V1_PREFIX}/capabilities",
-        }
-    }
+@app.get(f"{API_V1_PREFIX}/session")
+async def session_info(session=None):
+    from .core.http import get_session
+    s = get_session(None, None, create=True)
+    return {"session_id": s.session_id, "timeout_minutes": SESSION_TIMEOUT_MINUTES,
+            "store": sessions.stats()}
 
+
+# Optional static serving of a Next.js export when present
+frontend_out = __import__("pathlib").Path(__file__).resolve().parent.parent.parent / "frontend" / "out"
+if frontend_out.exists() and (frontend_out / "index.html").exists():
+    if (frontend_out / "_next").exists():
+        app.mount("/_next", StaticFiles(directory=str(frontend_out / "_next")), name="next-static")
