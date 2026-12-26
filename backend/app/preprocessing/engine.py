@@ -2,7 +2,7 @@
 
 import numpy as np
 from typing import Optional, List, Dict, Any
-from ...core.types import (
+from ..core.types import (
     ProcessingStep, PreprocessingConfig, ChannelInfo,
     RecordingMetadata, QualityFlag, QualityAssessment
 )

@@ -4,8 +4,8 @@ from fastapi import APIRouter, BackgroundTasks
 from fastapi.responses import JSONResponse
 from typing import Optional, Dict, Any
 
-from ...backend.app.analysis.engine import AnalysisEngine
-from ...core.types import RecordingMetadata, AnalysisRequest
+from .engine import AnalysisEngine
+from ..core.types import RecordingMetadata, AnalysisRequest
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
