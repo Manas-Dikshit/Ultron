@@ -4,9 +4,9 @@ from fastapi import APIRouter, BackgroundTasks
 from fastapi.responses import JSONResponse
 from typing import Optional, Dict, Any
 
-from ...core.config import BASE_DIR
-from ...preprocessing.engine import PreprocessingEngine
-from ...core.types import PreprocessingConfig, ProcessingStep, ChannelInfo, RecordingMetadata
+from ..core.config import BASE_DIR
+from ..preprocessing.engine import PreprocessingEngine
+from ..core.types import PreprocessingConfig, ProcessingStep, ChannelInfo, RecordingMetadata
 
 router = APIRouter(prefix="/recordings", tags=["preprocessing"])
 
