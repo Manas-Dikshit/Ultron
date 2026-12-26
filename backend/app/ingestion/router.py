@@ -123,6 +123,7 @@ async def upload_recording(
         from ..analysis.engine import compute_overview
         overview = compute_overview(rec)
         rec.results_cache["overview"] = overview
+        rec.results_cache.update(overview)
         return {
             "session_id": session.session_id,
             "recording": serialize_metadata(rec),
