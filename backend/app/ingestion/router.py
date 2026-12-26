@@ -164,8 +164,7 @@ async def inspect_csv_file(
 
 
 @router.get("/")
-async def list_recordings(session: Any = None,
-                          x_session_id: Optional[str] = Header(default=None, alias="X-Session-Id"),
+async def list_recordings(x_session_id: Optional[str] = Header(default=None, alias="X-Session-Id"),
                           session_id: Optional[str] = Query(default=None)):
     session = get_session(x_session_id, session_id, create=False)
     # If no session header, return nothing rather than creating an empty session
