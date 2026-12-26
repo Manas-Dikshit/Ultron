@@ -208,20 +208,20 @@ async def delete_recording(recording_id: str,
 
 
 @router.get("/{recording_id}/metadata")
-async def get_metadata(recording_id: str, session=__import__("fastapi").Depends(get_session)):
+async def get_metadata(recording_id: str, session=Depends(get_session)):
     rec = get_recording_or_404(recording_id, session)
     return serialize_metadata(rec)
 
 
 @router.get("/{recording_id}/channels")
-async def get_channels(recording_id: str, session=__import__("fastapi").Depends(get_session)):
+async def get_channels(recording_id: str, session=Depends(get_session)):
     rec = get_recording_or_404(recording_id, session)
     return {"channels": [c.model_dump() for c in rec.metadata.channels],
             "position_source": rec.metadata.channels[0].position_source if rec.metadata.channels else "none"}
 
 
 @router.get("/{recording_id}/quality")
-async def get_quality(recording_id: str, session=__import__("fastapi").Depends(get_session)):
+async def get_quality(recording_id: str, session=Depends(get_session)):
     rec = get_recording_or_404(recording_id, session)
     if rec.quality is None:
         from ..analysis.engine import compute_quality
@@ -230,7 +230,7 @@ async def get_quality(recording_id: str, session=__import__("fastapi").Depends(g
 
 
 @router.get("/{recording_id}/events")
-async def get_events(recording_id: str, session=__import__("fastapi").Depends(get_session)):
+async def get_events(recording_id: str, session=Depends(get_session)):
     from ..analysis.events import events_timeline
     rec = get_recording_or_404(recording_id, session)
     return events_timeline(rec.metadata.events, rec.metadata.recording_duration)
@@ -243,7 +243,7 @@ async def import_events(
     onset_column: str = Form(default="onset"),
     description_column: str = Form(default="description"),
     duration_column: Optional[str] = Form(default=None),
-    session=__import__("fastapi").Depends(get_session),
+    session=Depends(get_session),
 ):
     """Import event markers from CSV (onset in seconds, description, optional duration)."""
     import csv
@@ -284,7 +284,7 @@ async def get_signal(
     channels: Optional[str] = Query(default=None, description="comma-separated channel names"),
     max_points: int = Query(default=1200, ge=100, le=4000),
     processed: bool = Query(default=False),
-    session=__import__("fastapi").Depends(get_session),
+    session=Depends(get_session),
 ):
     """Windowed, peak-preserving signal retrieval. Never sends entire long recordings."""
     rec = get_recording_or_404(recording_id, session)
@@ -347,7 +347,7 @@ async def export_signal(
     channels: Optional[str] = Query(default=None),
     processed: bool = Query(default=True),
     format: str = Query(default="csv", pattern="^(csv|json)$"),
-    session=__import__("fastapi").Depends(get_session),
+    session=Depends(get_session),
 ):
     """Export actual signal samples (windowed) as CSV or JSON."""
     import csv as _csv
