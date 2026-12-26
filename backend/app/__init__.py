@@ -86,7 +86,7 @@ async def capabilities():
         "version": ULTRON_VERSION,
         "supported_formats": sorted(ALLOWED_EXTENSIONS),
         "primary_formats": [".edf", ".edf+", ".bdf", ".csv"],
-        "analysis_modules": sorted(["overview", "quality"] + list(_ANALYSES.keys())),
+        "analysis_modules": sorted(set(["overview", "quality"] + list(_ANALYSES.keys()))),
         "frequency_bands_hz": {k: list(v) for k, v in FREQUENCY_BANDS.items()},
         "ml_models": registry.describe(),
         "native_engine": native_info(),

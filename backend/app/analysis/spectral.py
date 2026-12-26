@@ -284,7 +284,7 @@ class TimeFrequencyAnalysis:
         noverlap = int(noverlap) if noverlap is not None else nperseg // 2
         noverlap = min(max(0, noverlap), nperseg - 1)
         f, t, Z = scipy_signal.stft(x, fs=self.sampling_rate, window="hann",
-                                    nperseg=nperseg, noverlap=noverlap, scaling="density")
+                                    nperseg=nperseg, noverlap=noverlap, scaling="psd")
         hi = min(f_max, self.sampling_rate / 2 - 0.5)
         mask = (f >= f_min) & (f <= hi)
         return f[mask], t, np.abs(Z[mask]) ** 2
@@ -338,7 +338,7 @@ class TimeFrequencyAnalysis:
         nfft = nperseg or max(64, min(win, int(round(sf * 0.5))))
         freqs, t_rel, Z = scipy_signal.stft(np.array(epochs), fs=sf, window="hann",
                                             nperseg=nfft, noverlap=nfft // 2,
-                                            axis=-1, scaling="density")
+                                            axis=-1, scaling="psd")
         power = np.mean(np.abs(Z) ** 2, axis=0)  # (freq, time)
         bmask = (t_rel + t_pre >= baseline[0]) & (t_rel + t_pre <= baseline[1])
         if not np.any(bmask):
