@@ -4,11 +4,23 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
+#include <cstring>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+// MinGW's C runtime does not expose POSIX strdup by default in C++14.
+#if defined(__MINGW32__)
+inline char* strdup(const char* s) {
+    const std::size_t n = std::strlen(s) + 1;
+    char* p = static_cast<char*>(std::malloc(n));
+    if (p) std::memcpy(p, s, n);
+    return p;
+}
+#endif
 
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
@@ -157,7 +169,7 @@ double sample_entropy(py::array_t<double, py::array::c_style | py::array::forcec
     auto buf = x.unchecked<1>();
     const py::ssize_t n = buf.shape(0);
     if (m < 1 || r <= 0.0 || n < m + 2) return -1.0;
-    const double* ptr = buf.data();
+    const double* ptr = (n > 0) ? &buf(0) : nullptr;
     const long long b = chebyshev_matches(ptr, n, m, r);
     const long long a = chebyshev_matches(ptr, n, m + 1, r);
     if (b == 0) return -1.0;
@@ -173,7 +185,7 @@ double permutation_entropy(py::array_t<double, py::array::c_style | py::array::f
     const py::ssize_t n = buf.shape(0);
     if (order < 2 || order > 7 || n < order + 2) return -1.0;
     const py::ssize_t nv = n - order + 1;
-    const double* ptr = buf.data();
+    const double* ptr = (n > 0) ? &buf(0) : nullptr;
     std::vector<std::size_t> ranks(static_cast<std::size_t>(order));
     std::vector<std::size_t> codes;
     codes.reserve(static_cast<std::size_t>(nv));
