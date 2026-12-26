@@ -198,7 +198,8 @@ def assess_quality(
     robust_thresh = max(4.0 * max(median_rms, 1.0), 60.0)
 
     # Precompute 1s high-frequency energy ratio per channel for muscle detection
-    hf_ratio_by_win: np.ndarray
+    ratio = None
+    win_center_times = np.array([])
     try:
         f_s, t_s, Z = scipy_signal.stft(np.where(np.isfinite(data), data, 0.0), fs=sf,
                                         nperseg=max(32, min(int(sf), n_samp)),
@@ -208,15 +209,9 @@ def assess_quality(
         hf_e = np.sum(np.abs(Z[hf_mask]) ** 2, axis=0)
         lf_e = np.sum(np.abs(Z[lf_mask]) ** 2, axis=0)
         ratio = hf_e / np.maximum(lf_e, 1e-12)
-        # Map STFT columns to 1s windows
-        hf_ratio_by_win = np.array([
-            float(np.nanmedian(ratio[:, int(t * sf / win_n):int(t * sf / win_n) + 1]))
-            if False else 0.0 for t in range(0)
-        ])
         win_center_times = t_s
     except Exception:
-        win_center_times = np.array([])
-        ratio = None
+        pass
 
     for w in range(n_win):
         s0, s1 = w * win_n, (w + 1) * win_n
