@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 from typing import Optional, Dict, Any
 
-from ...core.types import RecordingMetadata, ModelPrediction
+from ..core.types import RecordingMetadata, ModelPrediction
 
 router = APIRouter(prefix="/models", tags=["models"])
 
