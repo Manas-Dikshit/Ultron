@@ -184,21 +184,21 @@ class FrequencyAnalysis:
     def compute_dominant_frequency(
         self,
         frequencies: np.ndarray,
-        psd: np.ndarray
+        psd: np.ndarray,
     ) -> float:
-    """Compute the dominant frequency (frequency with highest power)."""
-    idx = np.argmax(psd)
-    return float(frequencies[idx])
+        """Compute the dominant frequency (frequency with highest power)."""
+        idx = np.argmax(psd)
+        return float(frequencies[idx])
     
     def compute_peak_frequency(
         self,
         frequencies: np.ndarray,
-        psd: np.ndarray
+        psd: np.ndarray,
     ) -> float:
-    """Compute the peak frequency - the frequency at the peak of the PSD.
-    
-    Uses parabolic interpolation for better precision.
-    """
+        """Compute the peak frequency - the frequency at the peak of the PSD.
+        
+        Uses parabolic interpolation for better precision.
+        """
     idx = np.argmax(psd)
     
     if idx == 0 or idx >= len(psd) - 1:
