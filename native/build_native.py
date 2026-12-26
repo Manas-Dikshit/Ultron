@@ -50,13 +50,29 @@ def main() -> int:
     src = str(ROOT / "kernels.cpp")
     candidates: list[tuple[list[str], str]] = []
 
-    # MSVC via setuptools/distutils environment if cl.exe is on PATH
-    if shutil.which("cl"):
-        candidates.append((
-            ["cl", "/nologo", "/std:c++14", "/O2", "/LD", "/EHsc", *[f"/I{p}" for p in includes()],
-             src, f"/Fe:{OUT}"],
-            "MSVC cl",
-        ))
+    # Prefer MSVC when Visual Studio Build Tools are installed (full C++11/14 runtime).
+    vcvars = None
+    for root in (os.environ.get("VSINSTALLDIR"),
+                 r"C:\Program Files\Microsoft Visual Studio\2022\BuildTools",
+                 r"C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools",
+                 r"C:\Program Files\Microsoft Visual Studio\2022\Community"):
+        if not root:
+            continue
+        for candidate in ("VC/Auxiliary/Build/vcvars64.bat", "VC/Auxiliary/Build/vcvarsall.bat"):
+            p = Path(root) / candidate
+            if p.exists():
+                vcvars = p
+                break
+        if vcvars:
+            break
+    if vcvars or shutil.which("cl"):
+        cl_args = ["cl", "/nologo", "/std:c++14", "/O2", "/LD", "/EHsc",
+                   *[f"/I{p}" for p in includes()], src, f"/Fe:{OUT}"]
+        if vcvars:
+            cmd = ["cmd", "/c", f'call "{vcvars}" >nul && ' + " ".join(cl_args)]
+            candidates.append((cmd, "MSVC cl (vcvars)"))
+        else:
+            candidates.append((cl_args, "MSVC cl"))
 
     for cxx in ("g++", "clang++", "x86_64-w64-mingw32-g++"):
         if shutil.which(cxx):
