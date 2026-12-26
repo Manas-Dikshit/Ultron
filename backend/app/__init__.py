@@ -16,11 +16,11 @@ from .core.config import (
 )
 from .core.native import native_info
 from .core.store import jobs, sessions
-from .analysis import router as analysis_router
-from .ingestion import router as ingestion_router
-from .models import router as models_router
-from .preprocessing import router as preprocessing_router
-from .reporting import router as reporting_router
+from .analysis.router import router as analysis_router
+from .ingestion.router import router as ingestion_router
+from .models.router import router as models_router
+from .preprocessing.router import router as preprocessing_router
+from .reporting.router import router as reporting_router
 
 
 @asynccontextmanager
