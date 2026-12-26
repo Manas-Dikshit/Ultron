@@ -194,7 +194,7 @@ class FrequencyAnalysis:
         self,
         frequencies: np.ndarray,
         psd: np.ndarray
-) -> float:
+    ) -> float:
     """Compute the peak frequency - the frequency at the peak of the PSD.
     
     Uses parabolic interpolation for better precision.
