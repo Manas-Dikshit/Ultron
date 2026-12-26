@@ -1,0 +1,102 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.yarn/
+.pnp.*
+.venv/
+venv/
+
+# Next.js
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment variables and API keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# Personal location history — sensitive data
+data/
+uploads/
+location-history/
+timeline/
+private/
+*.geojson
+*.gpx
+*.kml
+*.kmz
+
+# Google Maps Timeline exports
+Timeline*.json
+timeline*.json
+Records.json
+LocationHistory*.json
+location-history*.json
+
+# Generated videos and rendering assets
+renders/
+render-output/
+output/
+frames/
+exports/
+temp/
+tmp/
+.cache/
+*.mp4
+*.mov
+*.avi
+*.webm
+*.mkv
+
+# Cesium downloaded assets and cache
+cesium-cache/
+terrain-cache/
+tile-cache/
+
+# FFmpeg temporary files
+*.ffmpeg.log
+ffmpeg-*.log
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# IDE and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Miscellaneous
+.vercel/
+*.bak
+*.tmp
+*.temp
