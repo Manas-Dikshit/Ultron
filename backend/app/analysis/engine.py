@@ -199,30 +199,30 @@ class FrequencyAnalysis:
         
         Uses parabolic interpolation for better precision.
         """
-    idx = np.argmax(psd)
-    
-    if idx == 0 or idx >= len(psd) - 1:
-        return float(frequencies[idx])
-    
-    # Parabolic interpolation
-    y0 = psd[idx - 1]
-    y1 = psd[idx]
-    y2 = psd[idx + 1]
-    
-    if y1 <= y0 and y1 <= y2:
-        # Peak at edge, use quadratic fit
-        # f_peak = f + (y2 - y0) / (2 * (2*y1 - y2 - y0)) * df
-        df = frequencies[1] - frequencies[0]
-        if y0 + y2 - 2*y1 != 0:
-            peak_offset = (y2 - y0) / (2 * (2*y1 - y2 - y0)) * df
+        idx = np.argmax(psd)
+        
+        if idx == 0 or idx >= len(psd) - 1:
+            return float(frequencies[idx])
+        
+        # Parabolic interpolation
+        y0 = psd[idx - 1]
+        y1 = psd[idx]
+        y2 = psd[idx + 1]
+        
+        if y1 <= y0 and y1 <= y2:
+            # Peak at edge, use quadratic fit
+            # f_peak = f + (y2 - y0) / (2 * (2*y1 - y2 - y0)) * df
+            df = frequencies[1] - frequencies[0]
+            if y0 + y2 - 2*y1 != 0:
+                peak_offset = (y2 - y0) / (2 * (2*y1 - y2 - y0)) * df
+            else:
+                peak_offset = 0
         else:
-            peak_offset = 0
-    else:
-        # Peak is at maximum
-        peak_offset = (y2 - y0) / (4 * y1 - 2 * y0 - 2 * y2) * (frequencies[1] - frequencies[0])
-    
-    peak_freq = frequencies[idx] + peak_offset
-    return float(peak_freq)
+            # Peak is at maximum
+            peak_offset = (y2 - y0) / (4 * y1 - 2 * y0 - 2 * y2) * (frequencies[1] - frequencies[0])
+        
+        peak_freq = frequencies[idx] + peak_offset
+        return float(peak_freq)
     
     def compute_spectral_centroid(
         self,
