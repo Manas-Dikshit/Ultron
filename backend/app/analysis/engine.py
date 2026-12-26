@@ -185,7 +185,7 @@ class FrequencyAnalysis:
         self,
         frequencies: np.ndarray,
         psd: np.ndarray
-) -> float:
+    ) -> float:
     """Compute the dominant frequency (frequency with highest power)."""
     idx = np.argmax(psd)
     return float(frequencies[idx])
