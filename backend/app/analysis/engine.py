@@ -8,7 +8,7 @@ from scipy.stats import skew, kurtosis
 from mne.filter import filter_data as mne_filter
 import warnings
 
-from ...core.types import (
+from ..core.types import (
     AnalysisResult, QualityAssessment, SpectralAnalysis,
     ConnectivityMatrix, QualityFlag, ChannelInfo, RecordingMetadata,
     AnalysisRequest
