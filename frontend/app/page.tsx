@@ -1,4 +1,4 @@
-/* Ultron - Home/Landing Page */
+/* Ultron - Landing Page */
 import {
   Heartbeat,
   Brain,
@@ -9,13 +9,49 @@ import {
   Printer,
   Shield,
   Settings,
+  Layout,
+  Microscope,
+  Palette,
+  Mic,
+  FolderOpen,
+  Send,
+  Zap,
+  Lightning,
 } from "lucide-react";
 
 export default function HomePage() {
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+
+  const handleFileSelect = (file: File) => {
+    setSelectedFile(file);
+    // Upload to backend
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("session_id", "default");
+
+    fetch("/api/v1/recordings", {
+      method: "POST",
+      body: formData,
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.message) {
+          // Successfully uploaded, navigate to analysis
+          window.location.href = "/analysis";
+        } else {
+          alert(data.detail || "Upload failed");
+        }
+      })
+      .catch((err) => {
+        console.error("Upload failed:", err);
+        alert("Upload failed. Please try again.");
+      });
+  };
+
   return (
     <main className="min-h-screen p-8 md:p-12 relative">
+      {/* Decorative abstract brain waveform */}
       <div className="absolute top-0 right-0 opacity-5">
-        {/* Decorative brain waveform shape */}
         <svg
           className="w-64 h-64 -rotate-6 opacity-20"
           viewBox="0 0 100 100"
@@ -24,7 +60,7 @@ export default function HomePage() {
           <path
             d="M50 10 C30 20 20 40 30 50 C20 60 30 80 50 90 C70 80 80 60 70 50 C80 40 70 20 50 10 Z"
             stroke="var(--primary)"
-            stroke-width="1"
+            strokeWidth="1"
             fill="var(--primary)"
           />
         </svg>
@@ -40,14 +76,14 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Hero visual - actual EEG waveform placeholder */}
+        {/* Hero visual - sample EEG waveform placeholder */}
         <div className="relative mt-8 md:mt-12 h-64 md:h-96 rounded-lg overflow-hidden bg-gray-800">
           <svg
             className="w-full h-full"
             viewBox="0 0 800 200"
             fill="none"
             stroke="var(--primary)"
-            stroke-width="2"
+            strokeWidth="2"
           >
             <path
               d="M0 100 Q200 50,400 90 Q600 30,800 70"
@@ -103,26 +139,40 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Get started section */}
+        {/* Get Started section */}
         <div className="mt-12 md:mt-16 pt-8 border-t border-gray-700">
           <h2 className="text-3xl font-bold mb-6">Get Started</h2>
-          <p className="text-lg text-muted-400 mb-8 max-w-2xl mx-auto">
+          <p className="text-lg text-gray-400 mb-8 max-w-2xl mx-auto">
             Upload an EEG recording to begin your analysis. Ultron supports EDF, BDF, and CSV formats.
           </p>
           <div className="flex gap-3 flex-wrap justify-center">
-            <button
+            <Button
               className="bg-primary text-white px-6 py-3 rounded-lg font-medium hover:bg-primary/90 transition-colors"
             >
               Upload Recording
-            </button>
-            <button
+            </Button>
+            <Button
               className="bg-gray-700 text-white px-6 py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors"
             >
               Sample Recording
-            </button>
+            </Button>
           </div>
         </div>
       </div>
     </main>
   );
+}
+
+/* Global CSS custom properties */
+:root {
+  --background: #080B12;
+  --foreground: #E8EDF5;
+  --muted: #69778E;
+  --card: #151D2B;
+  --border: #293548;
+  --primary: #5B8CFF;
+  --primary-surface: #37C6D0;
+  --positive: #42C98B;
+  --warning: #E8B45A;
+  --critical: #EF6471;
 }
