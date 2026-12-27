@@ -376,7 +376,9 @@ def execute_analysis(rec: Recording, request: AnalysisRequest, job: Any) -> Dict
     result = fn(rec, params, job)
     # Cache by analysis type + parameter signature
     key = f"{atype}:{sorted(params.items(), key=lambda kv: str(kv[0]))}"
-    if atype != "all":
+    if atype == "all" and isinstance(result, dict):
+        rec.results_cache.update({k: v for k, v in result.items() if isinstance(v, dict)})
+    else:
         rec.results_cache[atype] = result
     return result
 
