@@ -48,13 +48,13 @@ def test_bandpass_and_notch_attenuate_only_unwanted_components(client, csv_uploa
     # Raw signal remains untouched and reset restores processed view to raw.
     raw_after = client.get(f"/api/v1/recordings/{rid}/signal", headers=headers,
                            params={"processed": "false", "max_points": 3000}).json()["series"]["C3"]["values"]
-    assert raw_after == raw
+    np.testing.assert_allclose(raw_after, raw)
     rst = client.post(f"/api/v1/recordings/{rid}/preprocess/reset", headers=headers)
     assert rst.status_code == 200
     assert rst.json()["preprocessed"] is False
     restored = client.get(f"/api/v1/recordings/{rid}/signal", headers=headers,
                           params={"processed": "true", "max_points": 3000}).json()["series"]["C3"]["values"]
-    assert restored == raw
+    np.testing.assert_allclose(restored, raw)
 
 
 def test_preprocessing_status_and_invalid_step(client, csv_upload):

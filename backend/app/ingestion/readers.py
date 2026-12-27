@@ -111,10 +111,20 @@ def validate_recording(data: np.ndarray, sampling_rate: float) -> List[str]:
     return warnings_out
 
 
-def parse_edf_annotations(annotations: List[Any], sf: float) -> List[EventMarker]:
-    """Convert pyedflib annotations or raw EDF+ TAL strings into event markers."""
+def parse_edf_annotations(annotations: Any, sf: float) -> List[EventMarker]:
+    """Convert pyedflib annotations or raw EDF+ TAL strings into event markers.
+
+    pyedflib returns a 3-tuple of arrays (onsets, durations, descriptions);
+    other readers may return a sequence of ``(onset, duration, description)``
+    records or raw EDF+ TAL strings.
+    """
+    items: Any = annotations or []
+    if (isinstance(items, tuple) and len(items) == 3
+            and all(isinstance(a, np.ndarray) for a in items)
+            and len(items[0]) == len(items[1]) == len(items[2])):
+        items = zip(*items)
     events: List[EventMarker] = []
-    for ann in annotations or []:
+    for ann in items:
         try:
             onset = None
             duration = 0.0
