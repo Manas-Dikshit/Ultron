@@ -330,13 +330,17 @@ def read_csv_file(path: str | Path, config: Optional[CsvConfig] = None) -> Parse
             s = s.replace(".", "").replace(",", ".")
         return float(s)
 
+    invalid_per_channel = [0] * len(ch_indices)
     for r, row in enumerate(data_rows):
         for j, ci in enumerate(ch_indices):
-            if ci < len(row) and row[ci].strip() not in ("", "NaN", "nan", "NA", "null"):
+            cell = row[ci].strip() if ci < len(row) else ""
+            if cell not in ("", "NaN", "nan", "NA", "null"):
                 try:
-                    data[j, r] = num(row[ci]) * scale
+                    data[j, r] = num(cell) * scale
                 except ValueError:
-                    pass
+                    invalid_per_channel[j] += 1
+            else:
+                invalid_per_channel[j] += 1
         if time_idx is not None and time_idx < len(row):
             try:
                 times[r] = num(row[time_idx])
@@ -376,8 +380,18 @@ def read_csv_file(path: str | Path, config: Optional[CsvConfig] = None) -> Parse
         raise IngestionError("Sampling frequency is required: supply an explicit sampling rate or a valid time column")
     sf = float(sf)
 
-    # Replace non-finite values with 0 (tracked by validate_recording / quality)
+    for j, name in enumerate(ch_names):
+        if invalid_per_channel[j] >= n:
+            raise IngestionError(f"Channel '{name}' contains no valid numeric samples")
+
+    # Replace non-finite values with 0, explicitly reporting the imputation.
     nonfinite = ~np.isfinite(data)
+    n_invalid = int(nonfinite.sum())
+    if n_invalid:
+        warn.append(
+            f"{n_invalid:,} non-numeric or missing CSV values ({100.0 * n_invalid / data.size:.2f}% of samples) "
+            "were replaced with 0 µV for storage; interpret affected intervals with caution"
+        )
     data[nonfinite] = 0.0
     warn_out = validate_recording(data, sf)
     pos, pos_src = canonical_positions(ch_names)
