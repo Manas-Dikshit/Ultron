@@ -37,6 +37,7 @@ function WorkspaceContent() {
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
   const [findings, setFindings] = useState<any[]>([]);
   const [results, setResults] = useState<AnyObj>({});
+  const [topoBand, setTopoBand] = useState("alpha");
   const [jobs, setJobs] = useState<Record<string, AnyObj>>({});
   const [models, setModels] = useState<AnyObj | null>(null);
   const pollRef = useRef<any>(null);
@@ -126,7 +127,7 @@ function WorkspaceContent() {
     const f = results.frequency; if (!f?.psd) return null;
     const names = Object.keys(f.psd).slice(0,8);
     return {
-      data: names.map((n) => ({ x: f.psd[n].frequencies, y: f.psd[n].power, type:"scatter", mode:"lines", name:n, line:{width:1.5} })),
+      data: names.map((n) => ({ x: f.psd[n].frequencies, y: f.psd[n].psd, type:"scatter", mode:"lines", name:n, line:{width:1.5} })),
       layout: { paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"#0b1220", font:{color:"#c8d3e1",size:11}, margin:{l:60,r:20,t:20,b:45}, height:380,
         xaxis:{title:"Frequency (Hz)", gridcolor:"#1d2a3d"}, yaxis:{title:"PSD (µV²/Hz)", type:"log", gridcolor:"#1d2a3d"}, legend:{orientation:"h"} },
       config:{responsive:true, displaylogo:false}
