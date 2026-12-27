@@ -80,6 +80,7 @@ def test_real_edf_plus_ingestion_and_annotations(client, tmp_path):
         "digital_min": -32768, "digital_max": 32767,
     } for name in ("Fp1", "C3", "O1")]
     writer.setSignalHeaders(headers)
+    writer.set_number_of_annotation_signals(1)
     for sec in range(n_sec):
         t = np.arange(sec, sec + 1, 1 / sf)
         writer.writePhysicalSamples(15 * np.sin(2 * np.pi * 10 * t))
