@@ -379,7 +379,7 @@ function WorkspaceContent() {
                   <table className="w-full text-sm">
                     <thead><tr className="text-left muted">{["Channel","Mean","Std","RMS","Skewness","Kurtosis","Sample entropy","HFD"].map(h=><th key={h} className="p-2 border-b" style={{borderColor:"var(--border)"}}>{h}</th>)}</tr></thead>
                     <tbody>
-                      {Object.entries(results.statistics.per_channel).slice(0,32).map(([name,v]:any)=>(
+                      {Object.entries(results.statistics.channels).slice(0,32).map(([name,v]:any)=>(
                         <tr key={name}><td className="p-2 border-b" style={{borderColor:"#182235"}}>{name}</td>
                         <td className="p-2 border-b mono">{v.mean?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.std?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.rms?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.skewness?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.kurtosis?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.sample_entropy?.toFixed?.(4) ?? "—"}</td><td className="p-2 border-b mono">{v.higuchi_fractal_dimension?.toFixed?.(4) ?? "—"}</td></tr>
                       ))}
