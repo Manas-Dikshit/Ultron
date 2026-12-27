@@ -23,7 +23,7 @@ def test_bandpass_and_notch_attenuate_only_unwanted_components(client, csv_uploa
     r = client.post(f"/api/v1/recordings/{rid}/preprocess", headers=headers, json={
         "steps": [
             {"step_type": "bandpass", "parameters": {"lowcut": 1, "highcut": 40, "order": 4}},
-            {"step_type": "notch", "parameters": {"freq": 50, "quality": 30}},
+            {"step_type": "notch", "parameters": {"frequency": 50, "bandwidth": 2}},
         ],
         "preserve_original": True,
     })

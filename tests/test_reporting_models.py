@@ -56,7 +56,8 @@ def test_model_specs_never_fabricate_predictions(client, csv_upload):
         pred = p.json()
         if not models[model_id]["available"]:
             assert pred["prediction_unavailable"] is True
-            assert pred["prediction"] is None
+            assert "prediction" not in pred
+            assert "Prediction unavailable" in pred["message"]
             assert pred["incompatibility_reasons"]
 
     assert client.get("/api/v1/models/does_not_exist").status_code == 404
