@@ -150,7 +150,7 @@ function WorkspaceContent() {
   const tfFig = useMemo(() => {
     if (!tf?.available || !tf?.frequencies?.length) return null;
     return {
-      data: [{ z: tf.power, x: tf.times, y: tf.frequencies, type:"heatmap", colorscale:"Viridis", colorbar:{title:"Power"} }],
+      data: [{ z: tf.power, x: tf.times_sec, y: tf.frequencies, type:"heatmap", colorscale:"Viridis", colorbar:{title:tf.units || "Power"} }],
       layout: { paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"#0b1220", font:{color:"#c8d3e1",size:11}, margin:{l:60,r:20,t:20,b:45}, height:380,
         xaxis:{title:"Time (s)", gridcolor:"#1d2a3d"}, yaxis:{title:"Frequency (Hz)", gridcolor:"#1d2a3d"} },
       config:{responsive:true, displaylogo:false}
