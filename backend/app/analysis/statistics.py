@@ -80,13 +80,27 @@ class StatisticalFeatures:
     @staticmethod
     def compute_sample_entropy(x: np.ndarray, m: int = 2, r: Optional[float] = None,
                                max_len: int = 5000) -> Optional[float]:
-        """Sample entropy using Chebyshev template matching (Richman & Moorman 2000)."""
+        """Sample entropy using Chebyshev template matching (Richman & Moorman 2000).
+
+        Uses the standard definition: SampEn(m,r,N) = -ln(A/B), where
+        B = sum_i B_i/(N-m-1) over N-m templates and A analogously for m+1.
+        """
         x = np.asarray(x, dtype=np.float64)[:max_len]
         n = len(x)
         r = float(r if r is not None else 0.2 * np.std(x))
         if r <= 0 or n < m + 2 or m < 1:
             return None
-        # Memory-safe Chebychev template matching with exclusion of self-matches
+        # Prefer the verified native kernel for this O(n^2) hot path.
+        try:
+            from ..core.native import sample_entropy as _native_sampen, NATIVE_AVAILABLE
+            if NATIVE_AVAILABLE:
+                v = _native_sampen(x, int(m), float(r))
+                if np.isfinite(v) and v >= 0:
+                    return float(v)
+                return None
+        except Exception:
+            pass
+
         def _matches(w: int) -> Tuple[int, int]:
             n_v = n - w + 1
             if n_v <= 1:
@@ -106,8 +120,11 @@ class StatisticalFeatures:
         b, n_m = _matches(m)
         a, n_m1 = _matches(m + 1)
         if b == 0 or a == 0:
-            return float("inf") if a == 0 else None
-        return float(-np.log((a / n_m1) / (b / n_m)))
+            return None
+        # Standard Richman & Moorman normalization
+        B = b / (n_m * (n_m - 1))
+        A = a / (n_m1 * (n_m1 - 1))
+        return float(-np.log(A / B))
 
     @staticmethod
     def compute_approximate_entropy(x: np.ndarray, m: int = 2, r: Optional[float] = None,
