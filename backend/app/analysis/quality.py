@@ -26,10 +26,8 @@ def _welch(data: np.ndarray, sf: float, nperseg: int) -> Tuple[np.ndarray, np.nd
 
 
 def _band_power(f: np.ndarray, psd: np.ndarray, lo: float, hi: float) -> float:
-    mask = (f >= lo) & (f <= hi)
-    if not np.any(mask):
-        return 0.0
-    return float(np.trapezoid(psd[mask], f[mask]))
+    from ..core.native import band_power_trapezoid
+    return band_power_trapezoid(f, psd, lo, hi)
 
 
 def assess_quality(
@@ -164,7 +162,8 @@ def assess_quality(
     # Recording-level checks
     eeg_idx = [i for i, ok in enumerate(is_eeg) if ok]
     if len(eeg_idx) >= 2:
-        corr = np.corrcoef(np.where(np.isfinite(data[eeg_idx]), data[eeg_idx], 0.0))
+        from ..core.native import correlation_matrix
+        corr = correlation_matrix(np.where(np.isfinite(data[eeg_idx]), data[eeg_idx], 0.0))
         upper = corr[np.triu_indices(len(eeg_idx), k=1)]
         med_corr = float(np.nanmedian(upper)) if np.any(np.isfinite(upper)) else 0.0
     else:

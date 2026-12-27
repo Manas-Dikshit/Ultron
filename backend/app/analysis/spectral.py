@@ -32,11 +32,8 @@ def band_power(f: np.ndarray, psd: np.ndarray, low: float, high: float) -> float
     """Integral of PSD over [low, high] Hz (µV² when PSD is µV²/Hz)."""
     if high <= low or len(f) < 2:
         return 0.0
-    mask = (f >= low) & (f <= high)
-    if np.count_nonzero(mask) < 2:
-        return 0.0
-    ff, pp = f[mask], psd[mask]
-    return float(np.trapezoid(pp, ff))
+    from ..core.native import band_power_trapezoid
+    return band_power_trapezoid(f, psd, low, high)
 
 
 class FrequencyAnalysis:
