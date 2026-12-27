@@ -11,14 +11,44 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-try:
-    import ultron_native as _native  # type: ignore
-    NATIVE_AVAILABLE = True
-    NATIVE_BACKEND = "cpp-pybind11"
-except Exception:
-    _native = None
-    NATIVE_AVAILABLE = False
-    NATIVE_BACKEND = "python-numpy"
+_native = None
+NATIVE_AVAILABLE = False
+NATIVE_BACKEND = "python-numpy"
+
+
+def _load_native():
+    global _native, NATIVE_AVAILABLE, NATIVE_BACKEND
+    try:
+        import ultron_native as mod  # type: ignore
+        _native = mod
+        NATIVE_AVAILABLE = True
+        NATIVE_BACKEND = "cpp-pybind11"
+        return
+    except Exception:
+        pass
+    # Development fallback: load from repo-root/native without requiring installation.
+    try:
+        import sys
+        from pathlib import Path
+
+        native_dir = Path(__file__).resolve().parents[3] / "native"
+        if native_dir.exists():
+            p = str(native_dir)
+            if p not in sys.path:
+                sys.path.insert(0, p)
+            import ultron_native as mod  # type: ignore
+
+            _native = mod
+            NATIVE_AVAILABLE = True
+            NATIVE_BACKEND = "cpp-pybind11"
+            return
+    except Exception:
+        _native = None
+        NATIVE_AVAILABLE = False
+        NATIVE_BACKEND = "python-numpy"
+
+
+_load_native()
 
 
 def native_info() -> Dict[str, Any]:
