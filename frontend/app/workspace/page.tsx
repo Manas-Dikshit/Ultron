@@ -168,19 +168,20 @@ function WorkspaceContent() {
     };
   }, [conn]);
 
-  const topo = results.topography;
+  const topoBandData = results.topography?.bands?.[topoBand];
   const topoFig = useMemo(() => {
-    if (!topo?.available || !topo?.grid) return null;
+    if (!topoBandData?.available || !topoBandData?.z) return null;
+    const pts = topoBandData.electrode_points || [];
     return {
       data: [
-        { z: topo.grid.z, x: topo.grid.x, y: topo.grid.y, type:"contour", colorscale:"RdBu", reversescale:true, contours:{coloring:"heatmap"}, colorbar:{title:`${topo.band} power`} },
-        { x: (topo.channels||[]).map((c:any)=>c.x), y:(topo.channels||[]).map((c:any)=>c.y), text:(topo.channels||[]).map((c:any)=>c.name), mode:"markers+text", type:"scatter", textposition:"top center", marker:{color:"#fff", size:6, line:{color:"#000",width:1}}, textfont:{color:"#fff",size:10}, name:"channels" }
+        { z: topoBandData.z, x: topoBandData.x, y: topoBandData.y, type:"contour", colorscale:"RdBu", reversescale:true, contours:{coloring:"heatmap"}, colorbar:{title:`${topoBand} power`} },
+        { x: pts.map((c:any)=>c.x), y: pts.map((c:any)=>c.y), text: pts.map((c:any)=>c.name), mode:"markers+text", type:"scatter", textposition:"top center", marker:{color:"#fff", size:6, line:{color:"#000",width:1}}, textfont:{color:"#fff",size:10}, name:"electrodes" }
       ],
       layout: { paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"#0b1220", font:{color:"#c8d3e1",size:11}, margin:{l:20,r:20,t:20,b:20}, height:520, xaxis:{visible:false, range:[-1.2,1.2]}, yaxis:{visible:false, range:[-1.2,1.2], scaleanchor:"x"}, showlegend:false,
         shapes:[{type:"circle", xref:"x",yref:"y",x0:-1,y0:-1,x1:1,y1:1,line:{color:"#6b7f99"}}] },
       config:{responsive:true, displaylogo:false}
     };
-  }, [topo]);
+  }, [topoBandData, topoBand]);
 
   async function exportReport(format:"json"|"pdf"|"csv") {
     if (!sessionId||!recordingId) return;
@@ -341,8 +342,17 @@ function WorkspaceContent() {
 
           {tab === "Brain Map" && (
             <div className="card p-5">
-              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Scalp topography</h2><button className="btn" onClick={()=>runAnalysis("topography",{band:"alpha"}, "Brain Map")}>Compute alpha map</button></div>
-              {topoFig ? <Plot {...topoFig} style={{width:"100%"}} useResizeHandler /> : <div className="muted text-sm">{topo && !topo.available ? topo.reason : "Topography requires electrode positions (10-20 or embedded positions). If unavailable, Ultron reports UNAVAILABLE rather than guessing."}</div>}
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <h2 className="font-medium">Scalp topography</h2>
+                <div className="flex items-center gap-2">
+                  <select value={topoBand} onChange={e=>setTopoBand(e.target.value)}>
+                    {["delta","theta","alpha","beta","gamma"].map(b=><option key={b} value={b}>{b}</option>)}
+                  </select>
+                  <button className="btn" onClick={()=>runAnalysis("topography",{}, "Brain Map")}>Compute maps</button>
+                </div>
+              </div>
+              {topoFig ? <Plot {...topoFig} style={{width:"100%"}} useResizeHandler /> : <div className="muted text-sm">{topoBandData && !topoBandData.available ? topoBandData.reason : "Topography requires electrode positions (10-20 or embedded positions). If unavailable, Ultron reports UNAVAILABLE rather than guessing."}</div>}
+              {topoBandData?.note && <div className="text-xs muted mt-2">{topoBandData.note}</div>}
               <div className="text-xs muted mt-3">Interpolated scalp field for visualization only; not source-localized brain activity.</div>
             </div>
           )}
