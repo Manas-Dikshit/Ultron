@@ -6,7 +6,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .core.config import (
@@ -54,6 +53,31 @@ app.include_router(preprocessing_router, prefix=API_V1_PREFIX)
 app.include_router(analysis_router, prefix=API_V1_PREFIX)
 app.include_router(models_router, prefix=API_V1_PREFIX)
 app.include_router(reporting_router, prefix=API_V1_PREFIX)
+
+
+class _CanonicalSlashMiddleware:
+    """Resolve trailing-slash differences internally instead of issuing redirects.
+
+    Next.js rewrites strip trailing slashes from `:path*` captures, while some
+    FastAPI routers declare trailing slashes. A 307 redirect across the proxy
+    would expose the internal backend host to the browser and break POST bodies
+    in some clients, so normalize the ASGI scope path before routing instead.
+    """
+
+    def __init__(self, app, canonical_paths: set[str]):
+        self.app = app
+        self.canonical_paths = canonical_paths
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            path = scope.get("path", "")
+            if path not in self.canonical_paths:
+                candidates = (path.rstrip("/") + "/", path.rstrip("/"))
+                for candidate in candidates:
+                    if candidate in self.canonical_paths:
+                        scope = dict(scope, path=candidate)
+                        break
+        await self.app(scope, receive, send)
 
 
 @app.get("/")
@@ -108,6 +132,12 @@ async def session_info():
     return {"session_id": s.session_id, "timeout_minutes": SESSION_TIMEOUT_MINUTES,
             "store": sessions.stats()}
 
+
+app.router.redirect_slashes = False
+app.add_middleware(
+    _CanonicalSlashMiddleware,
+    canonical_paths=set(app.openapi()["paths"].keys()),
+)
 
 # Optional static serving of a Next.js export when present
 frontend_out = __import__("pathlib").Path(__file__).resolve().parent.parent.parent / "frontend" / "out"
