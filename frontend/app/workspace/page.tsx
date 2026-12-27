@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +12,7 @@ type AnyObj = Record<string, any>;
 const TABS = ["Overview","Signals","Quality","Spectrum","Time-Frequency","Brain Map","Connectivity","Statistics","Events","Models","Reports"] as const;
 
 function Stat({label,value,sub}:{label:string;value:any;sub?:string}) {
-  return <div className="card p-4"><div className="text-xs muted mb-1">{label}</div><div className="text-xl font-semibold">{value ?? "â€”"}</div>{sub && <div className="text-xs muted mt-1">{sub}</div>}</div>;
+  return <div className="card p-4"><div className="text-xs muted mb-1">{label}</div><div className="text-xl font-semibold">{value ?? "—"}</div>{sub && <div className="text-xs muted mt-1">{sub}</div>}</div>;
 }
 
 function EvidenceBadge({e}:{e:string}) {
@@ -103,11 +103,11 @@ function WorkspaceContent() {
     if (!signal?.series) return null;
     const names = Object.keys(signal.series);
     const traces: any[] = [];
-    const spacing = 120; // ÂµV visual offset
+    const spacing = 120; // µV visual offset
     names.forEach((name, idx) => {
       const s = signal.series[name];
       const offset = (names.length - idx - 1) * spacing;
-      traces.push({ x: s.times, y: s.values.map((v:number)=>v+offset), type:"scatter", mode:"lines", name, line:{width:1}, hovertemplate:`${name}<br>%{x:.3f}s<br>%{y:.2f} ÂµV<extra></extra>` });
+      traces.push({ x: s.times, y: s.values.map((v:number)=>v+offset), type:"scatter", mode:"lines", name, line:{width:1}, hovertemplate:`${name}<br>%{x:.3f}s<br>%{y:.2f} µV<extra></extra>` });
     });
     return {
       data: traces,
@@ -115,7 +115,7 @@ function WorkspaceContent() {
         paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"#0b1220", font:{color:"#c8d3e1", size:11},
         margin:{l:60,r:20,t:20,b:40}, height: Math.max(380, names.length*55),
         xaxis:{title:"Time (s)", gridcolor:"#1d2a3d", zeroline:false},
-        yaxis:{title:"Amplitude (stacked ÂµV offsets)", gridcolor:"#1d2a3d", zeroline:false, showticklabels:false},
+        yaxis:{title:"Amplitude (stacked µV offsets)", gridcolor:"#1d2a3d", zeroline:false, showticklabels:false},
         legend:{orientation:"h"}, showlegend:true,
       },
       config:{responsive:true, displaylogo:false}
@@ -128,7 +128,7 @@ function WorkspaceContent() {
     return {
       data: names.map((n) => ({ x: f.psd[n].frequencies, y: f.psd[n].power, type:"scatter", mode:"lines", name:n, line:{width:1.5} })),
       layout: { paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"#0b1220", font:{color:"#c8d3e1",size:11}, margin:{l:60,r:20,t:20,b:45}, height:380,
-        xaxis:{title:"Frequency (Hz)", gridcolor:"#1d2a3d"}, yaxis:{title:"PSD (ÂµVÂ²/Hz)", type:"log", gridcolor:"#1d2a3d"}, legend:{orientation:"h"} },
+        xaxis:{title:"Frequency (Hz)", gridcolor:"#1d2a3d"}, yaxis:{title:"PSD (µV²/Hz)", type:"log", gridcolor:"#1d2a3d"}, legend:{orientation:"h"} },
       config:{responsive:true, displaylogo:false}
     };
   }, [results.frequency]);
@@ -232,7 +232,7 @@ function WorkspaceContent() {
               <Stat label="Sampling rate" value={`${rec.sampling_frequency} Hz`} />
               <Stat label="Duration" value={`${Number(rec.recording_duration).toFixed(2)} s`} />
               <Stat label="Samples" value={rec.n_samples?.toLocaleString?.() || rec.n_samples} />
-              <Stat label="Quality" value={quality?.overall_score != null ? `${quality.overall_score}/100` : "â€”"} sub={quality?.score_rule ? "rule-based" : undefined} />
+              <Stat label="Quality" value={quality?.overall_score != null ? `${quality.overall_score}/100` : "—"} sub={quality?.score_rule ? "rule-based" : undefined} />
               <Stat label="Events" value={rec.event_count ?? 0} />
             </div>
           )}
@@ -257,7 +257,7 @@ function WorkspaceContent() {
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   {rec && Object.entries({
                     Format: rec.file_format, "Sampling rate": `${rec.sampling_frequency} Hz`, Duration: `${Number(rec.recording_duration).toFixed(3)} s`, Channels: rec.n_channels, Samples: rec.n_samples,
-                    Reference: rec.reference || "Not specified", Montage: rec.montage || "Not available", "Preprocessed": rec.preprocessed ? "Yes" : "No", Units: rec.units || "ÂµV",
+                    Reference: rec.reference || "Not specified", Montage: rec.montage || "Not available", "Preprocessed": rec.preprocessed ? "Yes" : "No", Units: rec.units || "µV",
                   }).map(([k,v])=> <div key={k} className="contents"><div className="muted">{k}</div><div className="mono">{String(v)}</div></div>)}
                 </div>
                 {rec?.warnings?.length > 0 && <div className="mt-4"><div className="text-sm font-medium mb-2">Warnings</div><ul className="text-xs muted space-y-1">{(rec?.warnings||[]).map((w:string,i:number)=><li key={i}>â€¢ {w}</li>)}</ul></div>}
@@ -305,7 +305,7 @@ function WorkspaceContent() {
                         <thead><tr className="text-left muted">{["Channel","Flag","Severity","Rule","Value"].map(h=><th key={h} className="p-2 border-b" style={{borderColor:"var(--border)"}}>{h}</th>)}</tr></thead>
                         <tbody>
                           {(quality.channel_flags||[]).slice(0,80).map((f:any,i:number)=>(
-                            <tr key={i}><td className="p-2 border-b" style={{borderColor:"#182235"}}>{f.channel||"â€”"}</td><td className="p-2 border-b" style={{borderColor:"#182235"}}>{f.flag_type}</td><td className="p-2 border-b" style={{borderColor:"#182235", color:f.severity==="critical"?"var(--critical)":f.severity==="warning"?"var(--warning)":"var(--muted)"}}>{f.severity}</td><td className="p-2 border-b muted" style={{borderColor:"#182235"}}>{f.rule}</td><td className="p-2 border-b mono" style={{borderColor:"#182235"}}>{f.value ?? "â€”"}</td></tr>
+                            <tr key={i}><td className="p-2 border-b" style={{borderColor:"#182235"}}>{f.channel||"—"}</td><td className="p-2 border-b" style={{borderColor:"#182235"}}>{f.flag_type}</td><td className="p-2 border-b" style={{borderColor:"#182235", color:f.severity==="critical"?"var(--critical)":f.severity==="warning"?"var(--warning)":"var(--muted)"}}>{f.severity}</td><td className="p-2 border-b muted" style={{borderColor:"#182235"}}>{f.rule}</td><td className="p-2 border-b mono" style={{borderColor:"#182235"}}>{f.value ?? "—"}</td></tr>
                           ))}
                           {(!quality.channel_flags || quality.channel_flags.length===0) && <tr><td className="p-3 muted" colSpan={5}>No quality flags raised by the configured rules.</td></tr>}
                         </tbody>
@@ -370,7 +370,7 @@ function WorkspaceContent() {
                     <tbody>
                       {Object.entries(results.statistics.per_channel).slice(0,32).map(([name,v]:any)=>(
                         <tr key={name}><td className="p-2 border-b" style={{borderColor:"#182235"}}>{name}</td>
-                        <td className="p-2 border-b mono">{v.mean?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.std?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.rms?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.skewness?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.kurtosis?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.sample_entropy?.toFixed?.(4) ?? "â€”"}</td><td className="p-2 border-b mono">{v.higuchi_fractal_dimension?.toFixed?.(4) ?? "â€”"}</td></tr>
+                        <td className="p-2 border-b mono">{v.mean?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.std?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.rms?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.skewness?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.kurtosis?.toFixed?.(3)}</td><td className="p-2 border-b mono">{v.sample_entropy?.toFixed?.(4) ?? "—"}</td><td className="p-2 border-b mono">{v.higuchi_fractal_dimension?.toFixed?.(4) ?? "—"}</td></tr>
                       ))}
                     </tbody>
                   </table>

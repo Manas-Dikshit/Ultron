@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,7 @@ export default function HomePage() {
   const [csvPreview, setCsvPreview] = useState<CsvPreview | null>(null);
   const [csvConfig, setCsvConfig] = useState({
     sampling_rate: 256,
-    units: "ÂµV",
+    units: "µV",
     delimiter: ",",
     has_header: true,
     time_column: "",
@@ -79,7 +79,7 @@ export default function HomePage() {
           </div>
           <div className="text-right text-sm muted">
             <div>API: {health ? <span style={{color:"var(--positive)"}}>healthy</span> : "checking..."}</div>
-            <div>Native engine: {health?.native_engine?.backend || "â€”"}</div>
+            <div>Native engine: {health?.native_engine?.backend || "—"}</div>
             <div>v{health?.version || "1.0.0"}</div>
           </div>
         </header>
@@ -110,7 +110,7 @@ export default function HomePage() {
                     <input type="number" min={0.1} step={0.1} value={csvConfig.sampling_rate} onChange={e=>setCsvConfig({...csvConfig, sampling_rate: Number(e.target.value)})} className="w-full" /></label>
                   <label className="text-sm"><div className="muted mb-1">Units</div>
                     <select value={csvConfig.units} onChange={e=>setCsvConfig({...csvConfig, units: e.target.value})} className="w-full">
-                      <option value="ÂµV">Microvolts (ÂµV)</option><option value="mV">Millivolts (mV)</option><option value="V">Volts (V)</option><option value="nV">Nanovolts (nV)</option>
+                      <option value="µV">Microvolts (µV)</option><option value="mV">Millivolts (mV)</option><option value="V">Volts (V)</option><option value="nV">Nanovolts (nV)</option>
                     </select></label>
                   <label className="text-sm"><div className="muted mb-1">Time column (optional)</div>
                     <select value={csvConfig.time_column} onChange={e=>setCsvConfig({...csvConfig, time_column: e.target.value})} className="w-full">
