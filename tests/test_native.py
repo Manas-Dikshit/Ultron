@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pytest
 
@@ -44,7 +46,7 @@ def _ref_permutation_entropy(x: np.ndarray, order: int) -> float:
         patterns[tuple(np.argsort(w, kind="stable"))] += 1
     counts = np.array(list(patterns.values()), dtype=float)
     p = counts / counts.sum()
-    return float(-np.sum(p * np.log(p)) / np.log(np.math.factorial(order)))
+    return float(-np.sum(p * np.log(p)) / np.log(math.factorial(order)))
 
 
 def test_native_info_contract():
