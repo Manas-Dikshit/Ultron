@@ -1,0 +1,14 @@
+.git
+.github
+.pytest_cache
+**/__pycache__
+**/*.pyc
+**/*.pyd
+**/*.obj
+**/_build_native_tmp.bat
+frontend/node_modules
+frontend/.next
+frontend/tsconfig.tsbuildinfo
+backend/temp
+data
+temp
