@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from tests.conftest import run_analysis
+from tests.helpers import run_analysis
 
 
 def test_welch_psd_recovers_known_analytic_sine(client, csv_upload):
