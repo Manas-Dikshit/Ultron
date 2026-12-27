@@ -6,7 +6,7 @@ import csv
 import io
 import json
 
-from tests.conftest import run_analysis
+from tests.helpers import run_analysis
 
 
 def test_json_csv_pdf_reports_and_signal_export(client, csv_upload):
