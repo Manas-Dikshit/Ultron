@@ -75,7 +75,7 @@ def test_real_edf_plus_ingestion_and_annotations(client, tmp_path):
     n_sec = 6
     writer = pyedflib.EdfWriter(str(path), 3, file_type=pyedflib.FILETYPE_EDFPLUS)
     headers = [{
-        "channel_name": name, "dimension": "uV", "sample_frequency": sf,
+        "label": name, "dimension": "uV", "sample_frequency": sf,
         "physical_min": -100, "physical_max": 100,
         "digital_min": -32768, "digital_max": 32767,
     } for name in ("Fp1", "C3", "O1")]

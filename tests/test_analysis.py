@@ -97,5 +97,7 @@ def test_topography_with_standard_10_20_positions(client, csv_upload):
     st = run_analysis(client, headers, rid, "topography", {"band": "alpha"})
     assert st["status"] == "completed", st.get("error")
     res = client.get(f"/api/v1/analysis/{st['analysis_id']}/results", headers=headers).json()
-    assert res["topography"]["available"] is True
-    assert len(res["topography"]["grid"]["z"]) > 0
+    alpha = res["topography"]["bands"]["alpha"]
+    assert alpha["available"] is True
+    assert len(alpha["electrodes_used"]) >= 3
+    assert len(alpha["z"]) == 64 and len(alpha["z"][0]) == 64
