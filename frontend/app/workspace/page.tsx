@@ -432,3 +432,7 @@ function WorkspaceContent() {
 
 
 
+
+export default function Workspace() {
+  return <Suspense fallback={<main class="min-h-screen p-6 muted"}>Loading workspace...</main>}><WorkspaceContent /></Suspense>;
+}
