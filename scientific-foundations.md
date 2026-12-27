@@ -1,181 +1,104 @@
-# Ultron - Scientific Foundations
+# Ultron — Scientific Foundations
 
-## Evidence Categorization System
+## Evidence categorization
 
-Every result in Ultron belongs to one of these categories:
+Every result in Ultron belongs to exactly one evidence category:
 
-### MEASURED
-Directly obtained from the recording.
-- **Sampling frequency**
-- **Recording duration**
-- **Channel count**
-- **Signal amplitude values**
+| Category | Meaning | Examples |
+|----------|---------|----------|
+| `MEASURED` | Read directly from file headers or configuration | Sampling frequency, duration, channel count, units, event onsets |
+| `COMPUTED` | Deterministic mathematical transform of the signal | Welch PSD, band power, entropy, correlation, coherence, Hjorth parameters |
+| `PREDICTED` | Output of a locally installed, evaluated ML model | Only produced when a validated bundle meets all compatibility requirements |
+| `HYPOTHESIS` | Interpretation requiring independent confirmation | Rarely emitted; always stated as tentative, never as diagnosis |
+| `UNAVAILABLE` | Cannot be computed from available inputs | ERP without event markers, topography without electrode coordinates, uninstalled model |
 
-### COMPUTED
-Mathematically derived results.
-- **Alpha power**, **theta power**, **beta power**, **gamma power**
-- **Spectral entropy**, **spectral centroid**, **spectral bandwidth**
-- **Coherence**, **PLV** (Phase-Locking Value)
-- **Hjorth parameters** (activity, mobility, complexity)
-- **RMS**, **peak-to-peak**, **zero-crossing rate**
+Each finding records: `title`, `value`, `units`, `evidence`, `method`,
+`input_channels`, `time_interval`, `parameters`, `quality_limitations`,
+`confidence_or_uncertainty`, `visualization`, and `reason` (for `UNAVAILABLE`).
 
-### PREDICTED
-Outputs from a validated statistical or ML model.
-- **Sleep stage classification** (W, N1, N2, N3, REM)
-- **Motor imagery class** (left hand, right hand, tongue)
-- **Task-related workload estimation**
+## Canonical signal representation
 
-### HYPOTHESIS
-Potential interpretations requiring additional evidence.
-- *"Increased alpha power may indicate relaxed state with eyes closed"*
-- *"Elevated beta activity may suggest motor preparation or alertness"*
+- All ingested signals are converted to **µV** using file header physical units
+  or explicit CSV `units`.
+- Internal arrays are shaped `(channels, samples)` and stored as float32
+  memory-mapped `.npy` files in a per-session temporary directory.
+- EDF/BDF personally identifying header fields (patient name, recording ID,
+  birthdate) are discarded at ingestion.
+- Every channel carries an optional normalized 10-20/10-10 spherical coordinate
+  from a fixed table. Unknown channel names get `position_source: "none"`;
+  coordinates are **never guessed** from channel count.
 
-### UNAVAILABLE
-Results that cannot be computed because of missing data, incompatible inputs, or insufficient evidence.
+## Signal quality rule (transparent, not a black-box percentage)
 
-### Evidence Category Assignment
+`overall_score = max(0, 100 − 15×critical_flags − 5×warning_flags − 1×min(suspected_artifact_seconds, 20))`
 
-Each finding includes:
-- Finding title
-- Value
-- Units
-- Evidence category
-- Method used
-- Input channels
-- Time interval
-- Parameters
-- Quality limitations
-- Confidence or uncertainty when applicable
+Categories: `good ≥ 80`, `fair 50–79`, `poor < 50`. The exact arithmetic is
+returned in `quality.score_rule`. Each flag includes its numeric threshold in
+`rule`, e.g.:
 
-## Core Architecture
+- `flat_channel` (critical): `std < max(0.05, 1e-4 × median_rms) µV` or
+  peak-to-peak `< 2 ×` that limit
+- `saturated_channel` (critical): `>20%` of samples within 1% of the amplitude
+  rail and `std < 1 µV`
+- `abnormal_amplitude` (critical): `RMS > 500 µV` or peak-to-peak `> 2500 µV`
+- `disconnected_indicator`, `noisy_channel`, `baseline_drift`,
+  `high_frequency_contamination`, `power_line_interference` (warning)
+- `low_channel_consistency` (warning): median pairwise EEG correlation `< 0.05`
 
-### Modular Monolith
+Detected artifacts are marked **suspected** unless a dedicated EOG/EMG/ECG
+reference channel confirms the physiological source. Scalp EEG alone cannot
+unambiguously classify artifact origin.
 
-Ultron implements a **modular monolith** architecture — a single application with separated concerns.
+## Analysis methods
 
-**No microservices, no Kubernetes, no Kafka, no Redis, and no external database.**
+- **Frequency:** Welch PSD (`scipy.signal.welch`, scaling `"psd"`, µV²/Hz),
+  trapezoidal integration over delta (0.5–4), theta (4–8), alpha (8–13),
+  beta (13–30), gamma (30–100) Hz; absolute and relative band power; bands above
+  Nyquist are reported as unsupported rather than silently dropped.
+- **Time-frequency:** Short-time Fourier transform (Hann window) or complex
+  Morlet continuous wavelet transform; optional event-related spectral
+  perturbation (ERSP) when markers exist.
+- **Connectivity:** Pearson correlation, magnitude-squared coherence, PLV, PLI,
+  wPLI, and imaginary coherence, plus graph metrics (density, modularity /
+  communities, degree). Zero-lag volume conduction is a known limitation of
+  amplitude/phase similarity measures.
+- **Statistics:** RMS, variance, skewness, kurtosis, Hjorth activity/mobility/
+  complexity, permutation entropy (Bandt–Pompe), sample entropy
+  (Richman–Moorman, `m=2`, `r=0.2×std`), Higuchi fractal dimension, DFA alpha,
+  Hurst exponent, zero-crossing rate, autocorrelation.
+- **Topography:** inverse-distance-weighted interpolation from verified 3D
+  electrode coordinates projected onto the scalp plane; requires ≥3 known
+  positions.
+- **ERP:** event-aligned epochs with baseline correction and amplitude-rejection
+  thresholds; returns `available: false` with an explicit reason when no events
+  are present.
+- **Anomalies / microstates / PAC / compare:** robust z-score windows,
+  global-field-potential clustering, Hilbert phase-amplitude modulation index
+  with time-shifted surrogates, and permutation-based interval/channel
+  comparisons.
 
-```
-Raw EEG Recording
-        |
-        v
-File Validation & Metadata Extraction
-        |
-        v
-Signal Quality Assessment
-        |
-        v
-Preprocessing Pipeline
-        |
-        v
-Python Scientific Engine (NumPy, SciPy, MNE-Python)
-        |
-        +------------------------+
-        |                        |
-        v                        v
-C++ Native Engine       Scientific ML Engine
-        |                        |
-        +-----------+------------+
-                    |
-                    v
-          Analysis Result Builder
-                    |
-                    v
-          FastAPI Layer
-                    |
-                    v
-          Next.js Visualization
-                    |
-                    v
-          Reports & Data Exports
-```
+## Native acceleration
 
-### Key Design Principles
+The optional C++14 pybind11 extension implements six numerically equivalent
+kernels: `rolling_rms`, `column_means`, `band_power_trapezoid`,
+`correlation_matrix`, `sample_entropy`, `permutation_entropy`. They are wired
+into hot paths (band power, correlation matrices, entropy). Both implementations
+are checked for numerical equivalence in `tests/test_native.py` and timed in
+`benchmarks/benchmark_native.py`. Speedups vary by kernel and input size; NumPy
+vectorization is competitive for some shapes, so no blanket speedup is claimed.
 
-| Principle | Description |
-|-----------|-------------|
-| **Inspect before implementing** | Existing code inspected; reuse over creation |
-| **Reuse before creating** | Existing components connected; no redundant implementations |
-| **Do not over-engineer** | Modular monolith; simplest architecture that works |
-| **No fake functionality** | No hardcoded results, no random metrics, no placeholder charts |
-| **Evidence-based** | Results categorized as MEASURED/COMPUTED/PREDICTED/HYPOTHESIS/UNAVAILABLE |
-| **Privacy-first** | No permanent database, no external telemetry, offline-first |
-| **No medical claims** | Research platform only; no diagnoses or medical conclusions |
+## Validation philosophy
 
-### Scientific Validation
+- Analytic test signals with known spectra and correlations verify numerical
+  correctness (e.g. a 10 Hz sine recovers a 10 Hz PSD peak and Parseval variance).
+- Filter tests verify attenuation of out-of-band and line components while
+  preserving in-band signal.
+- Python vs C++ equivalence is asserted within `1e-9` absolute/relative
+  tolerance.
+- Synthetic sample files (`benchmarks/generate_samples.py`) are used for testing
+  and demos only, never presented as real human EEG.
+- No clinical diagnosis, neurological conclusion, or unverified cognitive
+  inference is produced.
 
-#### Unit Tests
-- File parsing, unit conversion, filtering, FFT
-- FFT, PSD, band-power calculation
-- Entropy, connectivity, statistical features
-- Native C++ function correctness
-
-#### Synthetic Test Signals
-- Known-frequency sine waves
-- Mixed-frequency signals
-- White noise
-- Signals with 50 Hz interference
-- Flat channels
-- Signals with injected artifacts
-
-**Permitted for testing but never presented as real human recordings.**
-
-#### Numerical Validation
-- Expected spectral peaks verification
-- Correct frequency-band power
-- Correct amplitude units
-- Python versus C++ agreement
-- Filter behavior verification
-- Correct missing data handling
-- Reproducibility with documented tolerances
-
-#### Real-Data Validation
-- End-to-end analysis on actual public EEG recordings
-- Comparison with established tools (MNE-Python)
-- Documented discrepancies and limitations
-
-## Privacy and Session Management
-
-Ultron is privacy-first:
-
-- **No permanent database** — recordings stored temporarily only
-- **No external telemetry** — no data sent to third parties
-- **No automatic uploading** — recordings never sent to cloud services
-- **No external AI API requirement** — all processing local
-- **Random session identifiers** — no persistent user IDs
-- **Temporary recording storage** — auto-cleanup after expiration
-- **Session isolation** — recordings isolated per session
-- **Configurable session expiration** — user-set timeout
-- **Manual delete recording action** — explicit removal
-- **Clear all session data action** — remove everything
-
-**Temporary files removed after:**
-- Expiration of session timeout
-- Explicit deletion by user
-- Application shutdown
-
-The application runs entirely offline after dependencies and models are installed.
-
-## Development Roadmap
-
-Ultron is built incrementally across 36 phases:
-
-| Phase | Focus |
-|-------|-------|
-| 1 | Repository audit and foundation ✓ |
-| 2 | Core recording pipeline |
-| 3 | Scientific analysis |
-| 4 | Advanced neuroscience modules |
-| 5 | Native acceleration (C++ kernels) |
-| 6 | Machine learning pipeline |
-| 7 | Production hardening |
-| 8-12 | Expanded analysis modules |
-| 13-18 | Native C++ integration |
-| 19-24 | ML model library |
-| 25-28 | Enhanced visualization |
-| 29-32 | Docker & deployment |
-| 33-36 | Production hardening & scaling |
-
-Each phase maintains a fully functioning application. The project is structured for incremental development where each phase builds upon the previous while maintaining a fully functioning application.
-
-No core functionality is mocked; all results originate from actual computations on real or synthetic data.
+See [docs/architecture.md](docs/architecture.md) for pipeline details and
+[development-roadmap.md](development-roadmap.md) for verified current status.
