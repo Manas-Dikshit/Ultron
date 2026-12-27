@@ -78,19 +78,33 @@ class Recording:
             return self._processed_cache
         return self.raw_data()
 
+    def _unlink_processed(self) -> None:
+        """Close the memory map before deleting its file (required on Windows)."""
+        self._processed_cache = None
+        path = self.processed_path
+        self.processed_path = None
+        if path and path.exists():
+            try:
+                path.unlink()
+            except PermissionError:
+                import gc
+                gc.collect()
+                try:
+                    path.unlink()
+                except OSError:
+                    pass
+
     def set_processed(self, data: np.ndarray) -> None:
         """Persist processed data in the session temp directory."""
         path = self.raw_path.parent / f"{self.metadata.recording_id}_processed.npy"
+        self._unlink_processed()
         np.save(path, np.asarray(data, dtype=np.float32))
         self.processed_path = path
         self._processed_cache = np.load(path, mmap_mode="r")
         self.metadata.preprocessed = True
 
     def reset_processed(self) -> None:
-        if self.processed_path and self.processed_path.exists():
-            self.processed_path.unlink()
-        self.processed_path = None
-        self._processed_cache = None
+        self._unlink_processed()
         self.processing_history = []
         self.results_cache = {}
         self.metadata.preprocessed = False
