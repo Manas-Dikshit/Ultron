@@ -1,4 +1,5 @@
-/* Ultron - Landing Page */
+/* Ultron - Landing Page with Upload Flow */
+import React, { useState } from "react";
 import {
   Heartbeat,
   Brain,
@@ -20,11 +21,13 @@ import {
 } from "lucide-react";
 
 export default function HomePage() {
-  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const handleFileSelect = (file: File) => {
     setSelectedFile(file);
-    // Upload to backend
+    setUploading(true);
+
     const formData = new FormData();
     formData.append("file", file);
     formData.append("session_id", "default");
@@ -35,6 +38,7 @@ export default function HomePage() {
     })
       .then((res) => res.json())
       .then((data) => {
+        setUploading(false);
         if (data.message) {
           // Successfully uploaded, navigate to analysis
           window.location.href = "/analysis";
@@ -43,6 +47,7 @@ export default function HomePage() {
         }
       })
       .catch((err) => {
+        setUploading(false);
         console.error("Upload failed:", err);
         alert("Upload failed. Please try again.");
       });
@@ -103,7 +108,7 @@ export default function HomePage() {
               viewBox="0 0 24 24"
               fill="currentColor"
             >
-              <path d="M17 2H3c-1 0-2 1-2 2v18l20-10 20 10v-18c0-1-1-2-2-2zm3 16c-2.2 0-4 1.8-4 4v2h16v-2c0-2-1.8-4-4-4zm0-4v2H5v-2h16zm-7-9c-2.2 0-4 1.8-4 4v2h10v-2c0-2-1.8-4-4-4zM3 7v2h2V7H3zm4 0v2h4V7H7zm4 0v2h6V7h-6zm13.5 7l1.9 3L17 16l-5 10L5 18l5 4 6.1-3.8L23 16l-4-10z" />
+              <path d="M17 2H3c-1 0-2 1-2 2v18l20-10 20 10v-18c0-1-1-2-2-2zm3 16c-2.2 0-4 1.8-4 4v2h16v-2c0-2-1.8-4-4-4zm0-4v2H5v-2h16zm-7-9c-2.2 0-4 1.8-4 4v2h10v-2c0-2-1.8-4-4-4zM3 7v2h2V7H3zm4 0v2h2V7H7zm4 0v2h4V7h-6zm13.5 7l1.9 3L17 16l-5 10L5 18l5 4 6.1-3.8L23 16l-4-10z" />
             </svg>
             <span className="block text-sm font-medium">EDF/EDF+</span>
           </div>
@@ -147,11 +152,14 @@ export default function HomePage() {
           </p>
           <div className="flex gap-3 flex-wrap justify-center">
             <Button
+              onClick={() => setSelectedFile(new File([""], "example.edf"))}
+              disabled={uploading}
               className="bg-primary text-white px-6 py-3 rounded-lg font-medium hover:bg-primary/90 transition-colors"
             >
-              Upload Recording
+              {uploading ? "Uploading..." : "Upload Recording"}
             </Button>
             <Button
+              variant="outline"
               className="bg-gray-700 text-white px-6 py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors"
             >
               Sample Recording

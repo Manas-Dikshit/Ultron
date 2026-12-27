@@ -1,4 +1,5 @@
-/* Ultron - Main Analysis Page */
+/* Ultron - Main Analysis Page with Complete UI */
+import React from "react";
 import {
   Heartbeat,
   Brain,
@@ -17,14 +18,38 @@ import {
   Send,
   Zap,
   Lightning,
+  Microscope2,
 } from "lucide-react";
+
+import {
+  Button,
+  Card,
+  Input,
+  Select,
+  AnalysisCard,
+  ModuleToggle,
+  RecordingMetadataDisplay,
+  FileUploadDropzone,
+  StatusBadge,
+  ChannelInfo,
+} from "./components/ui";
 
 export default function AnalysisPage() {
   const [recording, setRecording] = React.useState(null);
   const [sessionId, setSessionId] = React.useState("default");
+  const [activeModule, setActiveModule] = React.useState("frequency");
+  const [models, setModels] = React.useState<
+    | "sleep_staging"
+    | "motor_imagery"
+    | "cognitive_workload"
+    | null
+  >(null);
+  const [modelResult, setModelResult] = React.useState<
+    | { prediction: string; confidence: number }
+    | null
+  >(null);
 
   const handleFileSelect = (file: File) => {
-    // Upload file to backend
     const formData = new FormData();
     formData.append("file", file);
     formData.append("session_id", sessionId);
@@ -35,19 +60,24 @@ export default function AnalysisPage() {
     })
       .then((res) => res.json())
       .then((data) => {
-        setRecording(data);
-        // In a full implementation, would navigate to analysis workspace
-        console.log("Recording uploaded:", data);
+        if (data.message) {
+          setRecording(data);
+          setActiveModule("frequency");
+        } else {
+          alert(data.detail || "Upload failed");
+        }
       })
       .catch((err) => {
         console.error("Upload failed:", err);
+        alert("Upload failed. Please try again.");
       });
   };
 
-  const handleModelPredict = (modelName: string) => {
-    fetch(`/api/v1/models/${modelName}/predict`, {
+  const handleModelPredict = () => {
+    if (!recording) return;
+    fetch(`/api/v1/models/${models}/predict`, {
       method: "POST",
-      body: JSON.stringify({ recording_id: recording?.recording_id }),
+      body: JSON.stringify({ recording_id: recording.recording_id }),
       headers: { "Content-Type": "application/json" },
     })
       .then((res) => res.json())
@@ -57,10 +87,126 @@ export default function AnalysisPage() {
             `Prediction unavailable — recording does not meet model requirements.\n${data.incompatibility_reasons?.join("\n")}`
           );
         } else {
-          alert(`Prediction: ${data.prediction}\nConfidence: ${(data.confidence * 100).toFixed(1)}%`);
+          setModelResult({
+            prediction: data.prediction,
+            confidence: data.confidence,
+          });
         }
       })
       .catch((err) => console.error("Prediction failed:", err));
+  };
+
+  // Module content based on active module
+  const moduleContent = {
+    frequency: (
+      <AnalysisCard
+        title="Frequency Analysis"
+        icon={<Zap />}
+        onClick={() => alert("Running frequency analysis...")}
+      >
+        <p className="text-sm text-gray-400 mb-4">
+          FFT, PSD, and band power analysis for all EEG frequency bands
+        </p>
+        <div className="grid grid-cols-2 gap-2 mb-3">
+          <span className="text-xs text-gray-500">Delta: 0.5-4 Hz</span>
+          <span className="text-xs text-gray-500">Theta: 4-8 Hz</span>
+          <span className="text-xs text-gray-500">Alpha: 8-13 Hz</span>
+          <span className="text-xs text-gray-500">Beta: 13-30 Hz</span>
+          <span className="text-xs text-gray-500">Gamma: 30-100 Hz</span>
+        </div>
+        <p className="text-xs text-gray-500">
+          Requires completed preprocessing
+        </p>
+      </AnalysisCard>
+    ),
+    connectivity: (
+      <AnalysisCard
+        title="Functional Connectivity"
+        icon={<Brain />}
+        onClick={() => alert("Running connectivity analysis...")}
+      >
+        <p className="text-sm text-gray-400 mb-4">
+          Pearson correlation, coherence, and PLV between channels
+        </p>
+        <p className="text-xs text-gray-500">
+          Frequency-selected data required
+        </p>
+      </AnalysisCard>
+    ),
+    statistics: (
+      <AnalysisCard
+        title="Statistical Features"
+        icon={<BarChart2 />}
+        onClick={() => alert("Running statistical analysis...")}
+      >
+        <p className="text-sm text-gray-400 mb-4">
+          Mean, median, variance, entropy, and Hjorth parameters
+        </p>
+        <p className="text-xs text-gray-500">
+          Computed per channel
+        </p>
+      </AnalysisCard>
+    ),
+    timefreq: (
+      <AnalysisCard
+        title="Time-Frequency"
+        icon={<Microscope2 />}
+        onClick={() => alert("Running time-frequency analysis...")}
+      >
+        <p className="text-sm text-gray-400 mb-4">
+          STFT and wavelet transform analysis
+        </p>
+        <p className="text-xs text-gray-500">
+          Configurable window and overlap
+        </p>
+      </AnalysisCard>
+    ),
+    brainmap: (
+      <AnalysisCard
+        title="Brain Map"
+        icon={<Palette />}
+        onClick={() => alert("Running topographic analysis...")}
+      >
+        <p className="text-sm text-gray-400 mb-4">
+          Electrode mapping and scalp power distributions
+        </p>
+        <p className="text-xs text-gray-500">
+          Standard 10-20 system
+        </p>
+      </AnalysisCard>
+    ),
+    ml: (
+      <AnalysisCard
+        title="ML Models"
+        icon={<Mic />}
+        onClick={() => setModelModalOpen(!modelModalOpen)}
+      >
+        <p className="text-sm text-gray-400 mb-4">
+          Validated ML model predictions
+        </p>
+        <p className="text-xs text-gray-500">
+          Models require compatible recording conditions
+        </p>
+        {modelModalOpen && (
+          <>
+            <p className="text-xs text-primary cursor-pointer mb-2" onClick={() => alert("Model picker opened")}>
+              Available models: sleep_staging, motor_imagery, cognitive_workload
+            </p>
+            {modelResult && (
+              <div className="mt-3 p-3 bg-gray-800 rounded-lg">
+                <strong>Prediction:</strong> {modelResult.prediction}{" "}
+                <strong>Confidence:</strong> {(modelResult.confidence * 100).toFixed(
+                  1
+                )}%
+              </div>
+            )}
+            <Button onClick={handleModelPredict} disabled={!models}>
+              Run Prediction
+            </Button>
+          </>
+        )}
+      </AnalysisCard>
+    ),
   };
 
   return (
@@ -72,84 +218,84 @@ export default function AnalysisPage() {
           <p className="text-sm text-gray-400">Brain Signal Intelligence</p>
         </div>
 
-        <nav className="flex-1 space-y-1">
-          <button
+        <nav className="flex-1 space-y-2">
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Overview"
           >
             <Layout className="w-5 h-5 mr-2" />
             <span>Overview</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Signals"
           >
             <Zap className="w-5 h-5 mr-2" />
             <span>Signals</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Quality"
           >
             <Lightning className="w-5 h-5 mr-2" />
             <span>Quality</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Spectrum"
           >
             <BarChart2 className="w-5 h-5 mr-2" />
             <span>Spectrum</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Time-Frequency"
           >
             <Microscope className="w-5 h-5 mr-2" />
             <span>Time-Freq</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Brain Map"
           >
             <Palette className="w-5 h-5 mr-2" />
             <span>Brain Map</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Connectivity"
           >
             <Brain className="w-5 h-5 mr-2" />
             <span>Connectivity</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Statistics"
           >
             <BarChart2 className="w-5 h-5 mr-2" />
             <span>Statistics</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Events"
           >
             <FolderOpen className="w-5 h-5 mr-2" />
             <span>Events</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="ML Models"
           >
             <Mic className="w-5 h-5 mr-2" />
             <span>ML Models</span>
-          </button>
-          <button
+          </Button>
+          <Button
             className="flex items-center px-3 py-2 rounded-lg hover:bg-gray-700 text-left text-sm transition-colors"
             aria-label="Reports"
           >
             <FileText className="w-5 h-5 mr-2" />
             <span>Reports</span>
-          </button>
+          </Button>
         </nav>
       </aside>
 
@@ -157,7 +303,7 @@ export default function AnalysisPage() {
       <div className="ml-64 p-6 flex-1 overflow-x-hidden overflow-y-auto">
         <div className="max-w-7xl mx-auto">
 
-          {/* Upload Area - Top of page */}
+          {/* Upload Area */}
           {recording ? null : (
             <div className="mb-8 rounded-2xl p-8 text-center bg-gray-900 border border-gray-700">
               <div className="w-16 h-16 rounded-xl flex items-center justify-center mx-auto mb-4 bg-gray-800">
@@ -203,105 +349,10 @@ export default function AnalysisPage() {
             </div>
           )}
 
-          {/* Analysis Modules Grid */}
+          {/* Analysis Modules */}
           {recording && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-              {/* Frequency Analysis Module */}
-              <AnalysisCard
-                title="Frequency Analysis"
-                icon={<Zap />}
-                onClick={() => alert("Running frequency analysis...")}
-              >
-                <p className="text-sm text-gray-400 mb-4">
-                  FFT, PSD, and band power analysis for all EEG frequency bands
-                </p>
-                <div className="grid grid-cols-2 gap-2 mb-3">
-                  <span className="text-xs text-gray-500">Delta: 0.5-4 Hz</span>
-                  <span className="text-xs text-gray-500">Theta: 4-8 Hz</span>
-                  <span className="text-xs text-gray-500">Alpha: 8-13 Hz</span>
-                  <span className="text-xs text-gray-500">Beta: 13-30 Hz</span>
-                  <span className="text-xs text-gray-500">Gamma: 30-100 Hz</span>
-                </div>
-                <p className="text-xs text-gray-500">
-                  Requires completed preprocessing
-                </p>
-              </AnalysisCard>
-
-              {/* Connectivity Module */}
-              <AnalysisCard
-                title="Functional Connectivity"
-                icon={<Brain />}
-                onClick={() => alert("Running connectivity analysis...")}
-              >
-                <p className="text-sm text-gray-400 mb-4">
-                  Pearson correlation, coherence, and PLV between channels
-                </p>
-                <p className="text-xs text-gray-500">
-                  Frequency-selected data required
-                </p>
-              </AnalysisCard>
-
-              {/* Statistics Module */}
-              <AnalysisCard
-                title="Statistical Features"
-                icon={<BarChart2 />}
-                onClick={() => alert("Running statistical analysis...")}
-              >
-                <p className="text-sm text-gray-400 mb-4">
-                  Mean, median, variance, entropy, and Hjorth parameters
-                </p>
-                <p className="text-xs text-gray-500">
-                  Computed per channel
-                </p>
-              </AnalysisCard>
-
-              {/* Time-Frequency Module */}
-              <AnalysisCard
-                title="Time-Frequency"
-                icon={<Microscope />}
-                onClick={() => alert("Running time-frequency analysis...")}
-              >
-                <p className="text-sm text-gray-400 mb-4">
-                  STFT and wavelet transform analysis
-                </p>
-                <p className="text-xs text-gray-500">
-                  Configurable window and overlap
-                </p>
-              </AnalysisCard>
-
-              {/* Brain Map Module */}
-              <AnalysisCard
-                title="Brain Topography"
-                icon={<Palette />}
-                onClick={() => alert("Running topographic analysis...")}
-              >
-                <p className="text-sm text-gray-400 mb-4">
-                  Electrode mapping and scalp power distributions
-                </p>
-                <p className="text-xs text-gray-500">
-                  Standard 10-20 system
-                </p>
-              </AnalysisCard>
-
-              {/* ML Models Module */}
-              <AnalysisCard
-                title="ML Models"
-                icon={<Mic />}
-                onClick={() => {
-                  // Show model compatibility modal
-                  showModelModal();
-                }}
-              >
-                <p className="text-sm text-gray-400 mb-4">
-                  Validated ML model predictions
-                </p>
-                <p className="text-xs text-gray-500">
-                  Models require compatible recording conditions
-                </p>
-                <p className="text-xs text-primary cursor-pointer" onClick={() => alert("Model picker opened")}>
-                  Available models
-                </p>
-              </AnalysisCard>
+              {Object.values(moduleContent)}
             </div>
           )}
 
@@ -311,8 +362,5 @@ export default function AnalysisPage() {
   );
 }
 
-/* Model compatibility modal state */
-function showModelModal() {
-  // In full implementation, would be a proper modal component
-  alert("Model compatibility checking - see backend API /api/v1/models");
-}
+/* Model modal state */
+const [modelModalOpen, setModelModalOpen] = React.useState(false);
