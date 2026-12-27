@@ -1,4 +1,4 @@
-"""Numerical equivalence between the compiled C++ kernels and Python/NumPy references."""
+"""Numerical equivalence between the compiled C++ kernels and independent references."""
 
 from __future__ import annotations
 
@@ -7,12 +7,6 @@ import pytest
 
 from backend.app.core import native
 from backend.app.core.native import (
-    _py_band_power,
-    _py_column_means,
-    _py_corr_matrix,
-    _py_permutation_entropy,
-    _py_rolling_rms,
-    _py_sample_entropy,
     band_power_trapezoid,
     column_means,
     correlation_matrix,
@@ -20,6 +14,37 @@ from backend.app.core.native import (
     rolling_rms,
     sample_entropy,
 )
+
+
+def _ref_rolling_rms(x: np.ndarray, window: int) -> np.ndarray:
+    return np.array([np.sqrt(np.mean(x[i:i + window] ** 2)) for i in range(len(x) - window + 1)])
+
+
+def _ref_sample_entropy(x: np.ndarray, m: int, r: float) -> float:
+    """Direct Richman & Moorman (2000) SampEn = -ln(A/B), independent of backend code."""
+    n = len(x)
+    def matches(w: int) -> int:
+        total = 0
+        for i in range(n - w + 1):
+            for j in range(n - w + 1):
+                if i != j and np.max(np.abs(x[i:i + w] - x[j:j + w])) <= r:
+                    total += 1
+        return total
+    b = matches(m)
+    a = matches(m + 1)
+    return float(-np.log(a / b)) if a > 0 and b > 0 else -1.0
+
+
+def _ref_permutation_entropy(x: np.ndarray, order: int) -> float:
+    """Direct normalized Bandt-Pompe permutation entropy, independent of backend code."""
+    from collections import Counter
+    patterns = Counter()
+    for i in range(len(x) - order + 1):
+        w = x[i:i + order]
+        patterns[tuple(np.argsort(w, kind="stable"))] += 1
+    counts = np.array(list(patterns.values()), dtype=float)
+    p = counts / counts.sum()
+    return float(-np.sum(p * np.log(p)) / np.log(np.math.factorial(order)))
 
 
 def test_native_info_contract():
@@ -33,38 +58,41 @@ def test_native_info_contract():
 
 
 @pytest.mark.skipif(not native.NATIVE_AVAILABLE, reason="Native C++ extension is not built")
-def test_kernels_match_python_references():
+def test_kernels_match_independent_references():
     rng = np.random.default_rng(1234)
-    x = rng.normal(0.0, 25.0, size=1024)
+    x = rng.normal(0.0, 25.0, size=256)
 
-    np.testing.assert_allclose(rolling_rms(x, 64), _py_rolling_rms(x, 64), rtol=1e-12, atol=1e-10)
+    np.testing.assert_allclose(rolling_rms(x, 32), _ref_rolling_rms(x, 32), rtol=1e-12, atol=1e-10)
 
     m = rng.normal(0.0, 1.0, size=(4, 500))
-    np.testing.assert_allclose(column_means(m), _py_column_means(m), rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(column_means(m), m.mean(axis=0), rtol=1e-12, atol=1e-12)
 
     f = np.linspace(0.0, 50.0, 501)
     psd = 1.0 / (1.0 + f) + 0.05 * np.sin(f)
+    mask = (f >= 8.0) & (f <= 13.0)
     assert band_power_trapezoid(f, psd, 8.0, 13.0) == pytest.approx(
-        _py_band_power(f, psd, 8.0, 13.0), rel=1e-12, abs=1e-12
+        float(np.trapezoid(psd[mask], f[mask])), rel=1e-12, abs=1e-12
     )
 
     rows = rng.normal(size=(5, 300))
-    rows[1] = rows[0] * 2.0 + 1.0  # perfect positive correlation
-    rows[2] = -rows[0]             # perfect negative correlation
-    np.testing.assert_allclose(correlation_matrix(rows), _py_corr_matrix(rows), rtol=1e-12, atol=1e-12)
-    assert correlation_matrix(rows)[0, 1] == pytest.approx(1.0, abs=1e-12)
-    assert correlation_matrix(rows)[0, 2] == pytest.approx(-1.0, abs=1e-12)
+    rows[1] = rows[0] * 2.0 + 1.0
+    rows[2] = -rows[0]
+    expected_corr = np.corrcoef(rows)
+    np.testing.assert_allclose(correlation_matrix(rows), expected_corr, rtol=1e-12, atol=1e-12)
 
-    assert sample_entropy(x, m=2) == pytest.approx(_py_sample_entropy(x, m=2), rel=1e-9, abs=1e-9)
+    r = 0.2 * np.std(x)
+    assert sample_entropy(x, m=2, r=r) == pytest.approx(
+        _ref_sample_entropy(x, 2, r), rel=1e-9, abs=1e-9
+    )
     assert permutation_entropy(x, order=3) == pytest.approx(
-        _py_permutation_entropy(x, order=3), rel=1e-12, abs=1e-12
+        _ref_permutation_entropy(x, 3), rel=1e-12, abs=1e-12
     )
 
 
 @pytest.mark.skipif(not native.NATIVE_AVAILABLE, reason="Native C++ extension is not built")
 def test_entropy_distinguishes_regular_from_random():
-    t = np.arange(2048)
+    t = np.arange(512)
     regular = np.sin(2 * np.pi * t / 32.0)
     rng = np.random.default_rng(7)
-    noise = rng.normal(0, 1, size=2048)
+    noise = rng.normal(0, 1, size=512)
     assert sample_entropy(regular) < sample_entropy(noise)
