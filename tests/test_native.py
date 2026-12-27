@@ -34,7 +34,12 @@ def _ref_sample_entropy(x: np.ndarray, m: int, r: float) -> float:
         return total
     b = matches(m)
     a = matches(m + 1)
-    return float(-np.log(a / b)) if a > 0 and b > 0 else -1.0
+    n_m, n_m1 = n - m, n - m - 1
+    if b == 0 or a == 0 or n_m1 <= 1:
+        return -1.0
+    B = b / (n_m * (n_m - 1.0))
+    A = a / (n_m1 * (n_m1 - 1.0))
+    return float(-np.log(A / B))
 
 
 def _ref_permutation_entropy(x: np.ndarray, order: int) -> float:
