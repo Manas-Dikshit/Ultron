@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { api } from "../../lib/api";
 
@@ -20,7 +20,7 @@ function EvidenceBadge({e}:{e:string}) {
   return <span className="pill" style={{borderColor:color,color}}>{e}</span>;
 }
 
-export default function Workspace() {
+function WorkspaceContent() {
   const sp = useSearchParams();
   const router = useRouter();
   const [sessionId, setSessionId] = useState<string>("");
