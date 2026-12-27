@@ -1,123 +1,36 @@
-/* Ultron - Global Styles */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-/* Ultron Scientific Dark Theme */
 :root {
   --background: #080B12;
   --foreground: #E8EDF5;
   --muted: #69778E;
   --card: #151D2B;
+  --card2: #101826;
   --border: #293548;
   --primary: #5B8CFF;
-  --primary-surface: #37C6D0;
+  --teal: #37C6D0;
   --positive: #42C98B;
   --warning: #E8B45A;
   --critical: #EF6471;
 }
 
-/* Base styles */
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--background); color: var(--foreground); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+input, select { font: inherit; color: inherit; background: #0d1420; border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.75rem; }
+input:focus, select:focus, button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
-::-webkit-scrollbar-thumb {
-  background-color: var(--border);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--muted);
-}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--background); }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
 
-/* Links */
-a {
-  color: var(--primary);
-  text-decoration: none;
-}
-a:hover {
-  color: var(--primary-surface);
-}
-
-/* Buttons */
-button {
-  font-family: inherit;
-}
-
-/* Cards */
-.card {
-  background-color: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 1.5rem;
-}
-
-/* Tabs */
-.tab {
-  color: var(--muted);
-  padding: 0.5rem 1rem;
-  border-radius: 4px 4px 0 0;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-.tab.active {
-  color: var(--foreground);
-  background-color: var(--background);
-}
-
-/* App container */
-#__next {
-  min-height: 100vh;
-}
-
-/* Modals */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-}
-
-.modal-content {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 2rem;
-  width: 90%;
-  max-width: 600px;
-  animation: fadeIn 0.3s ease-out;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Focus outline */
-*:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem; border-radius: 8px; border: 1px solid var(--border); background: #121a28; transition: all .15s ease; }
+.btn:hover { border-color: #3b4f6b; background: #182234; }
+.btn-primary { background: var(--primary); color: #07101f; border-color: var(--primary); font-weight: 600; }
+.btn-primary:hover { filter: brightness(1.08); }
+.pill { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 12px; border: 1px solid var(--border); color: var(--muted); }
+.grid-bg { background-image: linear-gradient(rgba(91,140,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(91,140,255,0.06) 1px, transparent 1px); background-size: 32px 32px; }
