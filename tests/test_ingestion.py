@@ -53,7 +53,8 @@ def test_csv_inspect_and_millivolt_scaling(client):
     insp = client.post("/api/v1/recordings/inspect-csv",
                        files={"file": ("millivolts.csv", payload, "text/csv")})
     assert insp.status_code == 200, insp.text
-    assert insp.json()["suggested_config"]["sampling_rate"] == pytest.approx(256.0)
+    assert insp.json()["inferred_time_column"] == "time"
+    assert insp.json()["suggested_channel_columns"] == ["C3", "C4"]
 
     up = client.post("/api/v1/recordings/",
                      files={"files": ("millivolts.csv", payload, "text/csv")},
