@@ -205,7 +205,7 @@ function WorkspaceContent() {
           </div>
           <div className="flex items-center gap-2">
             <button className="btn" onClick={()=>runAnalysis("all",{}, "Overview")} disabled={!!busy}>{busy==="all"?"Running...":"Run full analysis"}</button>
-            <button className="btn" onClick={async()=>{ try{ setBusy("preprocess"); await api.preprocess(recordingId,sessionId,[{step_type:"bandpass",parameters:{lowcut:1,highcut:40,order:4}},{step_type:"notch",parameters:{freq:50}}]); const m=await api.recording(recordingId,sessionId); setRec(m); await loadSignal(); } catch(e:any){ setError(e.detail||String(e)); } finally{ setBusy(null);} }} disabled={!!busy}>{busy==="preprocess"?"Applying...":"Quick preprocess"}</button>
+            <button className="btn" onClick={async()=>{ try{ setBusy("preprocess"); await api.preprocess(recordingId,sessionId,[{step_type:"bandpass",parameters:{lowcut:1,highcut:40,order:4}},{step_type:"notch",parameters:{frequency:50,bandwidth:2}}]); const m=await api.recording(recordingId,sessionId); setRec(m); await loadSignal(); } catch(e:any){ setError(e.detail||String(e)); } finally{ setBusy(null);} }} disabled={!!busy}>{busy==="preprocess"?"Applying...":"Quick preprocess"}</button>
             <button className="btn" onClick={()=>exportReport("pdf")} disabled={!!busy}>Export PDF</button>
           </div>
         </div>
