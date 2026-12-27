@@ -41,13 +41,8 @@ class ConnectivityAnalysis:
         return x
 
     def pearson(self, band: Optional[Tuple[float, float]] = None) -> np.ndarray:
-        x = self._prepare(band)
-        std = x.std(axis=1, keepdims=True)
-        safe = np.where(std > 0, std, 1.0)
-        z = (x - x.mean(axis=1, keepdims=True)) / safe
-        corr = (z @ z.T) / x.shape[1]
-        np.fill_diagonal(corr, 1.0)
-        return np.clip(corr, -1.0, 1.0)
+        from ..core.native import correlation_matrix
+        return correlation_matrix(np.asarray(self._prepare(band), dtype=np.float64))
 
     def _cross_spectra(self, x: np.ndarray, nperseg: int
                        ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
