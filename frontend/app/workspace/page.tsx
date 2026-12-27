@@ -260,7 +260,7 @@ function WorkspaceContent() {
                     Reference: rec.reference || "Not specified", Montage: rec.montage || "Not available", "Preprocessed": rec.preprocessed ? "Yes" : "No", Units: rec.units || "µV",
                   }).map(([k,v])=> <div key={k} className="contents"><div className="muted">{k}</div><div className="mono">{String(v)}</div></div>)}
                 </div>
-                {rec?.warnings?.length > 0 && <div className="mt-4"><div className="text-sm font-medium mb-2">Warnings</div><ul className="text-xs muted space-y-1">{(rec?.warnings||[]).map((w:string,i:number)=><li key={i}>â€¢ {w}</li>)}</ul></div>}
+                {rec?.warnings?.length > 0 && <div className="mt-4"><div className="text-sm font-medium mb-2">Warnings</div><ul className="text-xs muted space-y-1">{(rec?.warnings||[]).map((w:string,i:number)=><li key={i}>• {w}</li>)}</ul></div>}
                 <div className="mt-5 flex gap-2 flex-wrap">
                   <button className="btn" onClick={()=>runAnalysis("quality",{}, "Quality")}>Run quality</button>
                   <button className="btn" onClick={()=>runAnalysis("frequency",{}, "Spectrum")}>Run spectrum</button>
@@ -400,7 +400,7 @@ function WorkspaceContent() {
                     <div className="flex items-center justify-between gap-3"><div><div className="font-medium">{m.name} <span className="muted text-xs">v{m.version}</span></div><div className="text-xs muted mt-1">{m.intended_use}</div></div>
                       <button className="btn" onClick={async()=>{ try{ const r=await api.predict(m.name, recordingId, sessionId); setResults((prev:any)=>({...prev, model_prediction:r})); } catch(e:any){ setError(e.detail||String(e)); } }}>Check / Predict</button>
                     </div>
-                    <div className="text-xs muted mt-2">Classes: {(m.class_labels||[]).join(", ")} Â· Calibration: {m.calibration_status}</div>
+                    <div className="text-xs muted mt-2">Classes: {(m.class_labels||[]).join(", ")} · Calibration: {m.calibration_status}</div>
                   </div>
                 ))}
               </div>
