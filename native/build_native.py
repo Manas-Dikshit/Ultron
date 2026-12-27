@@ -31,10 +31,11 @@ def includes() -> list[str]:
     ]
 
 
-def try_compile(cmd: list[str], label: str) -> bool:
-    print(f"Trying {label}: {' '.join(cmd)}")
+def try_compile(cmd: list[str] | str, label: str, shell: bool = False) -> bool:
+    shown = cmd if isinstance(cmd, str) else " ".join(cmd)
+    print(f"Trying {label}: {shown}")
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True)
+        res = subprocess.run(cmd, capture_output=True, text=True, shell=shell)
     except OSError as exc:
         print(f"  unavailable: {exc}")
         return False
@@ -48,7 +49,7 @@ def try_compile(cmd: list[str], label: str) -> bool:
 def main() -> int:
     inc = [f"-I{p}" for p in includes()]
     src = str(ROOT / "kernels.cpp")
-    candidates: list[tuple[list[str], str]] = []
+    candidates: list[tuple[list[str] | str, str, bool]] = []  # (cmd, label, shell)
 
     # Prefer MSVC when Visual Studio Build Tools are installed (full C++11/14 runtime).
     vcvars = None
@@ -65,37 +66,38 @@ def main() -> int:
                 break
         if vcvars:
             break
+    libdir = sysconfig.get_config_var("LIBDIR") or str(Path(sys.base_prefix) / "libs")
+    pyver = f"python{sys.version_info.major}{sys.version_info.minor}"
     if vcvars or shutil.which("cl"):
-        cl_args = ["cl", "/nologo", "/std:c++14", "/O2", "/LD", "/EHsc",
-                   *[f"/I{p}" for p in includes()], src, f"/Fe:{OUT}"]
+        cl_line = (
+            f'cl /nologo /std:c++14 /O2 /LD /EHsc /MD '
+            f'/I"{includes()[0]}" /I"{includes()[1]}" '
+            f'"{src}" /Fe:"{OUT}" /link /LIBPATH:"{libdir}" {pyver}.lib'
+        )
         if vcvars:
-            cmd = ["cmd", "/c", f'cd /d "{vcvars.parent}" && call {vcvars.name} >nul && '
-                   + " ".join(cl_args)]
-            candidates.append((cmd, "MSVC cl (vcvars)"))
+            bat = ROOT / "_build_native_tmp.bat"
+            bat.write_text(
+                f'@echo off\r\ncall "{vcvars}" >nul\r\n{cl_line}\r\n',
+                encoding="utf-8",
+            )
+            candidates.append((str(bat), "MSVC cl (vcvars)", True))
         else:
-            candidates.append((cl_args, "MSVC cl"))
+            candidates.append((cl_line, "MSVC cl", True))
 
     for cxx in ("g++", "clang++", "x86_64-w64-mingw32-g++"):
         if shutil.which(cxx):
             candidates.append((
                 [cxx, "-O3", "-std=c++14", "-shared", "-fPIC", *inc, src,
                  "-o", str(OUT)],
-                cxx,
+                cxx, False,
             ))
-            # MinGW on Windows also needs -static-libgcc/-static-libstdc++ to be portable
-            if sys.platform == "win32" and "g++" in cxx:
-                candidates.append((
-                    [cxx, "-O3", "-std=c++14", "-shared", "-static-libgcc", "-static-libstdc++",
-                     *inc, src, "-o", str(OUT)],
-                    f"{cxx} (static runtime)",
-                ))
 
     if not candidates:
         print("No C++ compiler found; Python/NumPy fallback remains active.")
         return 1
 
-    for cmd, label in candidates:
-        if try_compile(cmd, label):
+    for cmd, label, shell in candidates:
+        if try_compile(cmd, label, shell=shell):
             try:
                 sys.path.insert(0, str(ROOT))
                 import ultron_native  # noqa: F401
