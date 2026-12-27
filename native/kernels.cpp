@@ -172,11 +172,13 @@ double sample_entropy(py::array_t<double, py::array::c_style | py::array::forcec
     const double* ptr = (n > 0) ? &buf(0) : nullptr;
     const long long b = chebyshev_matches(ptr, n, m, r);
     const long long a = chebyshev_matches(ptr, n, m + 1, r);
-    if (b == 0) return -1.0;
-    if (a == 0) return std::numeric_limits<double>::infinity();
-    const double nm = static_cast<double>(n - m);
-    const double nm1 = static_cast<double>(n - m - 1);
-    return -std::log((static_cast<double>(a) / nm1) / (static_cast<double>(b) / nm));
+    if (b == 0 || a == 0) return -1.0;
+    // Standard Richman & Moorman (2000): B = b/((N-m)*(N-m-1)), A = a/((N-m-1)*(N-m-2))
+    const double n_m = static_cast<double>(n - m);
+    const double n_m1 = static_cast<double>(n - m - 1);
+    const double B = static_cast<double>(b) / (n_m * (n_m - 1.0));
+    const double A = static_cast<double>(a) / (n_m1 * (n_m1 - 1.0));
+    return -std::log(A / B);
 }
 
 double permutation_entropy(py::array_t<double, py::array::c_style | py::array::forcecast> x,
