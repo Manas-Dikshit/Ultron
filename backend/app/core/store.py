@@ -117,8 +117,8 @@ class Recording:
 
     def cleanup(self) -> None:
         self._raw_cache = None
-        self._processed_cache = None
-        for p in (self.raw_path, self.processed_path):
+        self._unlink_processed()
+        for p in (self.raw_path,):
             if p and p.exists():
                 try:
                     p.unlink()
