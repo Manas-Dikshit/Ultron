@@ -112,10 +112,18 @@ def test_invalid_files_rejected(client, tmp_path):
     r = client.post("/api/v1/recordings/", files={"files": (bad.name, bad.read_bytes(), "text/plain")})
     assert r.status_code == 400
 
+    # Non-numeric cells are treated as missing samples and reported in warnings.
     corrupt_csv = ("time,C3\n" + "\n".join(f"{i/256:.5f},abc" for i in range(600))).encode()
     r2 = client.post("/api/v1/recordings/", files={"files": ("bad.csv", corrupt_csv, "text/csv")},
                      data={"csv_config": json.dumps({"sampling_rate": 256, "units": "uV", "has_header": True})})
-    assert r2.status_code == 400
+    assert r2.status_code == 200
+    assert r2.json()["recording"]["warnings"]
+
+    # No sampling rate and no time column -> must refuse to guess.
+    no_sf = ("C3,C4\n" + "\n".join("1.0,2.0" for _ in range(600))).encode()
+    r3 = client.post("/api/v1/recordings/", files={"files": ("nosf.csv", no_sf, "text/csv")},
+                     data={"csv_config": json.dumps({"units": "uV", "has_header": True})})
+    assert r3.status_code == 400
 
 
 def test_session_isolation_and_deletion(client, csv_upload):
