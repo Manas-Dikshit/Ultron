@@ -21,11 +21,11 @@ def test_welch_psd_recovers_known_analytic_sine(client, csv_upload):
     psd = res["frequency"]
     assert psd["psd"]["Fp1"]["frequencies"]
     f = np.asarray(psd["psd"]["Fp1"]["frequencies"])
-    p = np.asarray(psd["psd"]["Fp1"]["power"])
+    p = np.asarray(psd["psd"]["Fp1"]["psd"])
     peak = float(f[np.argmax(p)])
     assert 9.5 <= peak <= 10.5
     # Parseval: variance of A*sin = A^2/2 ~= 72 uV^2; integrated PSD over all bands ~= 72.
-    total_band = sum(psd["band_power"]["Fp1"][f"{b}_absolute"] for b in ("delta", "theta", "alpha", "beta", "gamma"))
+    total_band = sum(psd["band_power"]["Fp1"][b] for b in ("delta", "theta", "alpha", "beta", "gamma"))
     assert 60.0 <= total_band <= 85.0
     assert psd["band_power"]["Fp1"]["alpha_relative"] > 0.85
 
@@ -38,7 +38,7 @@ def test_connectivity_recovers_exact_correlation(client, csv_upload):
         "C4": s * 2.0,
         "O1": -s,
     })
-    st = run_analysis(client, headers, rid, "connectivity", {"method": "correlation"})
+    st = run_analysis(client, headers, rid, "connectivity", {"method": "pearson"})
     assert st["status"] == "completed", st.get("error")
     res = client.get(f"/api/v1/analysis/{st['analysis_id']}/results", headers=headers).json()
     conn = res["connectivity"]
