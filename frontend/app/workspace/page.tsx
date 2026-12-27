@@ -359,13 +359,13 @@ function WorkspaceContent() {
 
           {tab === "Connectivity" && (
             <div className="card p-5">
-              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Functional connectivity</h2><button className="btn" onClick={()=>runAnalysis("connectivity",{method:"correlation"}, "Connectivity")}>Compute</button></div>
+              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Functional connectivity</h2><button className="btn" onClick={()=>runAnalysis("connectivity",{method:"pearson"}, "Connectivity")}>Compute Pearson</button></div>
               {connFig ? <Plot {...connFig} style={{width:"100%"}} useResizeHandler /> : <div className="muted text-sm">{conn && !conn.available ? conn.reason : "Compute connectivity to see a channel-by-channel matrix and graph metrics."}</div>}
               {conn?.graph_metrics && <div className="grid md:grid-cols-4 gap-3 mt-4">
                 <Stat label="Density" value={conn.graph_metrics.density?.toFixed?.(4)} />
                 <Stat label="Mean clustering" value={conn.graph_metrics.mean_clustering?.toFixed?.(4)} />
                 <Stat label="Global efficiency" value={conn.graph_metrics.global_efficiency?.toFixed?.(4)} />
-                <Stat label="Isolated nodes" value={conn.graph_metrics.n_isolated_nodes} />
+                <Stat label="Communities" value={conn.graph_metrics.n_communities} />
               </div>}
               <div className="text-xs muted mt-3">Connectivity is confounded by volume conduction and montage/reference choice. No causal inference.</div>
             </div>
@@ -374,7 +374,7 @@ function WorkspaceContent() {
           {tab === "Statistics" && (
             <div className="card p-5">
               <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Statistical & complexity features</h2><button className="btn" onClick={()=>runAnalysis("statistics",{}, "Statistics")}>Compute</button></div>
-              {results.statistics?.per_channel ? (
+              {results.statistics?.channels ? (
                 <div className="overflow-auto">
                   <table className="w-full text-sm">
                     <thead><tr className="text-left muted">{["Channel","Mean","Std","RMS","Skewness","Kurtosis","Sample entropy","HFD"].map(h=><th key={h} className="p-2 border-b" style={{borderColor:"var(--border)"}}>{h}</th>)}</tr></thead>
