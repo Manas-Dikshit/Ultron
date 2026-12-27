@@ -1,0 +1,33 @@
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    environment:
+      ULTRON_HOST: 0.0.0.0
+      ULTRON_PORT: 8000
+      ULTRON_DEBUG: "false"
+      ULTRON_MAX_UPLOAD_MB: "250"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ultron_models:/app/data/models
+    tmpfs:
+      - /app/temp
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/frontend.Dockerfile
+    environment:
+      ULTRON_API_URL: http://backend:8000
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  ultron_models:
