@@ -1,14 +1,15 @@
-/* Ultron - Layout Component */
 import "./globals.css";
+import type { Metadata } from "next";
 
-export default function RootLayout({
-  children,
-}: { children: React.ReactNode }) {
+export const metadata: Metadata = {
+  title: "Ultron — Brain Signal Intelligence",
+  description: "Computational neuroscience and EEG signal analysis platform.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen text-gray-100 bg-gray-900">
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

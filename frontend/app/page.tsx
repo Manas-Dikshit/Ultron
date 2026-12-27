@@ -1,186 +1,165 @@
-/* Ultron - Landing Page with Upload Flow */
-import React, { useState } from "react";
-import {
-  Heartbeat,
-  Brain,
-  Upload,
-  Search,
-  Clipboard,
-  FileText,
-  Printer,
-  Shield,
-  Settings,
-  Layout,
-  Microscope,
-  Palette,
-  Mic,
-  FolderOpen,
-  Send,
-  Zap,
-  Lightning,
-} from "lucide-react";
+﻿"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { api } from "../lib/api";
+
+type CsvPreview = { columns: string[]; preview: any[]; delimiter: string; row_count: number; numeric_columns: string[] };
 
 export default function HomePage() {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const router = useRouter();
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [health, setHealth] = useState<any>(null);
+  const [caps, setCaps] = useState<any>(null);
+  const [csvPreview, setCsvPreview] = useState<CsvPreview | null>(null);
+  const [csvConfig, setCsvConfig] = useState({
+    sampling_rate: 256,
+    units: "ÂµV",
+    delimiter: ",",
+    has_header: true,
+    time_column: "",
+    channel_columns: [] as string[],
+    transpose: false,
+  });
 
-  const handleFileSelect = (file: File) => {
-    setSelectedFile(file);
-    setUploading(true);
+  useEffect(() => { api.health().then(setHealth).catch(() => {}); api.capabilities().then(setCaps).catch(() => {}); }, []);
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("session_id", "default");
+  async function onFilesSelected(list: FileList | null) {
+    const arr = Array.from(list || []);
+    setFiles(arr);
+    setError(null);
+    setCsvPreview(null);
+    const csv = arr.find(f => f.name.toLowerCase().endsWith(".csv"));
+    if (csv) {
+      try {
+        const p = await api.inspectCsv(csv, csvConfig.delimiter, csvConfig.has_header);
+        setCsvPreview(p);
+        const numeric = (p.numeric_columns || p.columns || []).filter((c: string) => c !== "time");
+        setCsvConfig(c => ({ ...c, channel_columns: numeric.slice(0, 64), time_column: p.columns?.includes("time") ? "time" : "" }));
+      } catch (e: any) {
+        setError(e.detail || String(e));
+      }
+    }
+  }
 
-    fetch("/api/v1/recordings", {
-      method: "POST",
-      body: formData,
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setUploading(false);
-        if (data.message) {
-          // Successfully uploaded, navigate to analysis
-          window.location.href = "/analysis";
-        } else {
-          alert(data.detail || "Upload failed");
-        }
-      })
-      .catch((err) => {
-        setUploading(false);
-        console.error("Upload failed:", err);
-        alert("Upload failed. Please try again.");
-      });
+  async function upload() {
+    if (!files.length) return;
+    setBusy(true); setError(null);
+    try {
+      const isCsv = files.some(f => f.name.toLowerCase().endsWith(".csv"));
+      const cfg = isCsv ? {
+        ...csvConfig,
+        sampling_rate: Number(csvConfig.sampling_rate),
+        time_column: csvConfig.time_column || null,
+        channel_columns: csvConfig.channel_columns.length ? csvConfig.channel_columns : null,
+      } : undefined;
+      const res = await api.upload(files, cfg, localStorage.getItem("ultron_session"));
+      localStorage.setItem("ultron_session", res.session_id);
+      localStorage.setItem("ultron_recording", res.recording.recording_id);
+      router.push(`/workspace?recording=${encodeURIComponent(res.recording.recording_id)}`);
+    } catch (e: any) {
+      setError(e.detail || e.message || String(e));
+    } finally { setBusy(false); }
+  }
+
+  const toggleChannel = (name: string) => {
+    setCsvConfig(c => ({ ...c, channel_columns: c.channel_columns.includes(name) ? c.channel_columns.filter(x => x !== name) : [...c.channel_columns, name] }));
   };
 
   return (
-    <main className="min-h-screen p-8 md:p-12 relative">
-      {/* Decorative abstract brain waveform */}
-      <div className="absolute top-0 right-0 opacity-5">
-        <svg
-          className="w-64 h-64 -rotate-6 opacity-20"
-          viewBox="0 0 100 100"
-          fill="none"
-        >
-          <path
-            d="M50 10 C30 20 20 40 30 50 C20 60 30 80 50 90 C70 80 80 60 70 50 C80 40 70 20 50 10 Z"
-            stroke="var(--primary)"
-            strokeWidth="1"
-            fill="var(--primary)"
-          />
-        </svg>
-      </div>
+    <main className="min-h-screen grid-bg">
+      <div className="max-w-7xl mx-auto px-6 py-10">
+        <header className="flex items-start justify-between gap-6 mb-10">
+          <div>
+            <div className="inline-flex items-center gap-2 pill mb-4"><span style={{width:8,height:8,borderRadius:99,background:"var(--teal)",display:"inline-block"}} />Scientific signal analysis</div>
+            <h1 className="text-5xl font-semibold tracking-tight" style={{letterSpacing:"-0.03em"}}>Ultron</h1>
+            <p className="mt-3 text-lg muted max-w-2xl">Decode the electrical language of the brain. Upload real EEG recordings, run transparent analyses, and export reproducible evidence.</p>
+          </div>
+          <div className="text-right text-sm muted">
+            <div>API: {health ? <span style={{color:"var(--positive)"}}>healthy</span> : "checking..."}</div>
+            <div>Native engine: {health?.native_engine?.backend || "â€”"}</div>
+            <div>v{health?.version || "1.0.0"}</div>
+          </div>
+        </header>
 
-      <div className="max-w-6xl mx-auto text-center">
-        <div className="inline-block mb-6">
-          <h1 className="text-5xl md:text-6xl font-bold tracking-tight">
-            Ultron
-          </h1>
-          <p className="text-xl md:text-2xl text-muted-600 mt-2">
-            Decode the electrical language of the brain.
-          </p>
-        </div>
+        <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-6">
+          <section className="card p-6">
+            <h2 className="text-xl font-medium mb-1">Upload a recording</h2>
+            <p className="muted text-sm mb-5">EDF / EDF+ / BDF / CSV (primary). FIF, BrainVision, EEGLAB SET, GDF and MAT are accepted when readable. Files are processed in memory and removed after ingestion.</p>
 
-        {/* Hero visual - sample EEG waveform placeholder */}
-        <div className="relative mt-8 md:mt-12 h-64 md:h-96 rounded-lg overflow-hidden bg-gray-800">
-          <svg
-            className="w-full h-full"
-            viewBox="0 0 800 200"
-            fill="none"
-            stroke="var(--primary)"
-            strokeWidth="2"
-          >
-            <path
-              d="M0 100 Q200 50,400 90 Q600 30,800 70"
-              strokeWidth={2}
-            />
-          </svg>
-          <div className="absolute bottom-2 left-2 text-sm text-muted-400">
-            Sample EEG recording (8 channels, 256 Hz)
-          </div>
-        </div>
+            <label className="block border border-dashed rounded-xl p-8 text-center cursor-pointer hover:border-[#5B8CFF] transition-colors" style={{borderColor:"#3a4a63", background:"#0c1320"}}>
+              <input type="file" multiple className="hidden" onChange={e => onFilesSelected(e.target.files)} accept=".edf,.bdf,.csv,.fif,.vhdr,.vmrk,.eeg,.set,.gdf,.mat,.zip" />
+              <div className="text-base font-medium">Drop EEG files here or click to select</div>
+              <div className="muted text-sm mt-2">Include companion files for BrainVision (.vhdr/.vmrk/.eeg) or EEGLAB (.set/.fdt) when needed.</div>
+            </label>
 
-        {/* Supported formats section */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
-          <div className="card p-4 text-center">
-            <svg
-              className="w-6 h-6 mx-auto mb-2 opacity-50"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M17 2H3c-1 0-2 1-2 2v18l20-10 20 10v-18c0-1-1-2-2-2zm3 16c-2.2 0-4 1.8-4 4v2h16v-2c0-2-1.8-4-4-4zm0-4v2H5v-2h16zm-7-9c-2.2 0-4 1.8-4 4v2h10v-2c0-2-1.8-4-4-4zM3 7v2h2V7H3zm4 0v2h2V7H7zm4 0v2h4V7h-6zm13.5 7l1.9 3L17 16l-5 10L5 18l5 4 6.1-3.8L23 16l-4-10z" />
-            </svg>
-            <span className="block text-sm font-medium">EDF/EDF+</span>
-          </div>
-          <div className="card p-4 text-center">
-            <svg
-              className="w-6 h-6 mx-auto mb-2 opacity-50"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2L2 7h3v10L12 20l8-5H15l1.4 7h4.2l1.4-7H15l-8.5-5zm0-8L2 7v2h20V7zm0 5.5l3.3 1.8c.6 1.1 1 2.5 1 4h-2c0-1.5.4-3 1-4L15 6.7zm0 7l3.3-1.8c.6-1.1 1-2.5 1-4h-2c0 1.5.4 3 1 4l3.3 1.8zm-6-3.86L7 9.9l-5 10h10l-5-10zm3.5 5.48l1.9 3L17 22l-5 4 1.6 7.7L23 22l-5.9-3.7L19 16z" />
-            </svg>
-            <span className="block text-sm font-medium">BDF</span>
-          </div>
-          <div className="card p-4 text-center">
-            <svg
-              className="w-6 h-6 mx-auto mb-2 opacity-50"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M14 2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2v2h2v-2h2v-2h-2V6h2zm7 2l1-3h-1l-1 3H5l-1-3H2v2h20v-2zM5 9v2h14V9H5zm5-4h2v2h-2V9zM5 15v2h14v-2H5z" />
-            </svg>
-            <span className="block text-sm font-medium">CSV</span>
-          </div>
-          <div className="card p-4 text-center">
-            <svg
-              className="w-6 h-6 mx-auto mb-2 opacity-50"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M12 2L2 7h20l.58 5.7A2 2 0 0 0 21 15.5v-9A4.5 4.5 0 0 0 16.5 5 4.5 4.5 0 0 0 12 10.5a4.5 4.5 0 0 0-3.88 1.36l-.48.39A2.5 2.5 0 0 0 5.5 7.5v9a2.5 2.5 0 0 0 1.06 2.45l.31.23.82.58c.67.27 1.14.77 1.43 1.38.3.65.54 1.36.62 2.12.1.08-.05.12-.16.08-.33zM2 15.5A2.5 2.5 0 0 1 4.5 11h6.34l1.35-1.06.82-.57a2.5 2.5 0 0 1 2.86 2.01l.43.35 1.72-1.36a2.5 2.5 0 0 1 1.26-.65.5.5 0 0 1 .32.15l.31.08c.53.11.95.5.9.99v5.25a2.5 2.5 0 0 1-1.66 2.4l-.29.18-1.56-1.19a4.5 4.5 0 0 1-1.26-2.36l-.37-.3A2.5 2.5 0 0 1 12 20.5v-5.5z" />
-            </svg>
-            <span className="block text-sm font-medium">FIF</span>
-          </div>
-        </div>
+            {files.length > 0 && (
+              <div className="mt-4 text-sm">
+                <div className="muted mb-2">Selected files</div>
+                <ul className="space-y-1">{files.map(f => <li key={f.name} className="mono flex justify-between"><span>{f.name}</span><span className="muted">{(f.size/1024).toFixed(1)} KB</span></li>)}</ul>
+              </div>
+            )}
 
-        {/* Get Started section */}
-        <div className="mt-12 md:mt-16 pt-8 border-t border-gray-700">
-          <h2 className="text-3xl font-bold mb-6">Get Started</h2>
-          <p className="text-lg text-gray-400 mb-8 max-w-2xl mx-auto">
-            Upload an EEG recording to begin your analysis. Ultron supports EDF, BDF, and CSV formats.
-          </p>
-          <div className="flex gap-3 flex-wrap justify-center">
-            <Button
-              onClick={() => setSelectedFile(new File([""], "example.edf"))}
-              disabled={uploading}
-              className="bg-primary text-white px-6 py-3 rounded-lg font-medium hover:bg-primary/90 transition-colors"
-            >
-              {uploading ? "Uploading..." : "Upload Recording"}
-            </Button>
-            <Button
-              variant="outline"
-              className="bg-gray-700 text-white px-6 py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors"
-            >
-              Sample Recording
-            </Button>
-          </div>
+            {csvPreview && (
+              <div className="mt-6 border-t pt-5" style={{borderColor:"var(--border)"}}>
+                <h3 className="font-medium mb-3">CSV configuration (required)</h3>
+                <div className="grid md:grid-cols-3 gap-3 mb-4">
+                  <label className="text-sm"><div className="muted mb-1">Sampling rate (Hz)</div>
+                    <input type="number" min={0.1} step={0.1} value={csvConfig.sampling_rate} onChange={e=>setCsvConfig({...csvConfig, sampling_rate: Number(e.target.value)})} className="w-full" /></label>
+                  <label className="text-sm"><div className="muted mb-1">Units</div>
+                    <select value={csvConfig.units} onChange={e=>setCsvConfig({...csvConfig, units: e.target.value})} className="w-full">
+                      <option value="ÂµV">Microvolts (ÂµV)</option><option value="mV">Millivolts (mV)</option><option value="V">Volts (V)</option><option value="nV">Nanovolts (nV)</option>
+                    </select></label>
+                  <label className="text-sm"><div className="muted mb-1">Time column (optional)</div>
+                    <select value={csvConfig.time_column} onChange={e=>setCsvConfig({...csvConfig, time_column: e.target.value})} className="w-full">
+                      <option value="">None (use row index)</option>
+                      {csvPreview.columns.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select></label>
+                </div>
+                <div className="text-sm muted mb-2">Signal channels ({csvConfig.channel_columns.length} selected)</div>
+                <div className="flex flex-wrap gap-2 max-h-36 overflow-auto p-2 rounded" style={{background:"#0b1220"}}>
+                  {csvPreview.numeric_columns?.map(c => (
+                    <button key={c} onClick={()=>toggleChannel(c)} className="pill" style={{borderColor: csvConfig.channel_columns.includes(c)?"var(--primary)":"var(--border)", color: csvConfig.channel_columns.includes(c)?"#cfe0ff":"var(--muted)"}}>{c}</button>
+                  ))}
+                </div>
+                <div className="mt-4 overflow-auto text-xs mono">
+                  <table className="w-full" style={{borderCollapse:"collapse"}}>
+                    <thead><tr>{csvPreview.columns.slice(0,8).map(c=><th key={c} className="text-left p-2 muted" style={{borderBottom:"1px solid var(--border)"}}>{c}</th>)}</tr></thead>
+                    <tbody>{csvPreview.preview.slice(0,4).map((row,i)=><tr key={i}>{csvPreview.columns.slice(0,8).map(c=><td key={c} className="p-2" style={{borderBottom:"1px solid #182235"}}>{String(row[c] ?? "")}</td>)}</tr>)}</tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {error && <div className="mt-4 p-3 rounded text-sm" style={{background:"#2a1216", border:"1px solid #6b2530", color:"#ffb4be"}}>{error}</div>}
+            <div className="mt-6 flex items-center gap-3">
+              <button className="btn btn-primary" onClick={upload} disabled={busy || !files.length}>{busy ? "Analyzing upload..." : "Upload and analyze"}</button>
+              <span className="muted text-sm">No database. No external APIs. Local computation only.</span>
+            </div>
+          </section>
+
+          <section className="space-y-6">
+            <div className="card p-6">
+              <h3 className="font-medium mb-3">What you get</h3>
+              <ul className="space-y-2 text-sm muted">
+                {["Raw signal validation and quality assessment","Configurable, non-destructive preprocessing","Spectral, time-frequency, connectivity and statistics","ERP and event analysis when markers exist","Evidence-typed findings (measured/computed/predicted/unavailable)","Reproducible JSON/PDF/CSV exports"].map(x=><li key={x} className="flex gap-2"><span style={{color:"var(--teal)"}}>â–¸</span><span>{x}</span></li>)}
+              </ul>
+            </div>
+            <div className="card p-6">
+              <h3 className="font-medium mb-3">Supported formats</h3>
+              <div className="flex flex-wrap gap-2">{(caps?.supported_formats || [".edf",".bdf",".csv",".fif",".vhdr",".set",".gdf",".mat"]).map((f:string)=><span key={f} className="pill mono">{f}</span>)}</div>
+              <p className="muted text-sm mt-4">CSV imports require explicit sampling rate and units. Ambiguous mappings are rejected rather than guessed.</p>
+            </div>
+            <div className="card p-6">
+              <h3 className="font-medium mb-2">Scientific limits</h3>
+              <p className="muted text-sm">Ultron is a research signal-analysis platform, not a diagnostic device. Scalp EEG has limited spatial resolution; connectivity is confounded by volume conduction and reference choice; model predictions are unavailable unless a validated compatible model is installed.</p>
+            </div>
+          </section>
         </div>
       </div>
     </main>
   );
 }
 
-/* Global CSS custom properties */
-:root {
-  --background: #080B12;
-  --foreground: #E8EDF5;
-  --muted: #69778E;
-  --card: #151D2B;
-  --border: #293548;
-  --primary: #5B8CFF;
-  --primary-surface: #37C6D0;
-  --positive: #42C98B;
-  --warning: #E8B45A;
-  --critical: #EF6471;
-}
