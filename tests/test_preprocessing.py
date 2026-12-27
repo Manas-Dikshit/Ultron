@@ -16,10 +16,18 @@ def test_bandpass_and_notch_attenuate_only_unwanted_components(client, csv_uploa
     channels = {"C3": desired + hf + line, "C4": desired * 0.8 + hf * 0.8 + line * 0.8}
     headers, _, rid = csv_upload(sf=sf, duration=10.0, channels=channels)
 
-    raw = client.get(f"/api/v1/recordings/{rid}/signal", headers=headers,
-                     params={"processed": "false", "max_points": 3000}).json()["series"]["C3"]["values"]
-    raw_amp = np.max(np.abs(raw))
+    def amplitudes(processed: str):
+        j = client.get(f"/api/v1/recordings/{rid}/signal", headers=headers,
+                       params={"processed": processed, "max_points": 3000}).json()
+        t = np.asarray(j["series"]["C3"]["times"])
+        v = np.asarray(j["series"]["C3"]["values"])
+        # Compare interior portion to avoid zero-phase IIR boundary transients.
+        mask = (t >= 1.0) & (t <= 9.0)
+        fft = np.abs(np.fft.rfft(v[mask]))
+        freqs = np.fft.rfftfreq(int(mask.sum()), 1.0 / sf)
+        return {hz: float(fft[np.argmin(np.abs(freqs - hz))]) for hz in (10, 50, 70)}, v
 
+    raw_amp, raw = amplitudes("false")
     r = client.post(f"/api/v1/recordings/{rid}/preprocess", headers=headers, json={
         "steps": [
             {"step_type": "bandpass", "parameters": {"lowcut": 1, "highcut": 40, "order": 4}},
@@ -32,11 +40,10 @@ def test_bandpass_and_notch_attenuate_only_unwanted_components(client, csv_uploa
     assert out["status"] == "preprocessed"
     assert out["applied_steps"] == ["bandpass", "notch"]
 
-    proc = client.get(f"/api/v1/recordings/{rid}/signal", headers=headers,
-                      params={"processed": "true", "max_points": 3000}).json()["series"]["C3"]["values"]
-    proc_amp = np.max(np.abs(proc))
-    assert proc_amp > 5.0, "10 Hz component should be preserved"
-    assert proc_amp < raw_amp * 0.7, "70 Hz and 50 Hz components should be attenuated"
+    proc_amp, proc = amplitudes("true")
+    assert proc_amp[10] > 0.9 * raw_amp[10], "10 Hz component should be preserved"
+    assert proc_amp[50] < 0.05 * raw_amp[50], "50 Hz line interference should be attenuated"
+    assert proc_amp[70] < 0.05 * raw_amp[70], "70 Hz out-of-band component should be attenuated"
 
     # Raw signal remains untouched and reset restores processed view to raw.
     raw_after = client.get(f"/api/v1/recordings/{rid}/signal", headers=headers,
