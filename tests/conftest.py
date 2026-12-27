@@ -7,9 +7,8 @@ No responses or computed values are mocked.
 from __future__ import annotations
 
 import sys
-import time
 from pathlib import Path
-from typing import Any, Dict
+from typing import Dict
 
 import numpy as np
 import pytest
