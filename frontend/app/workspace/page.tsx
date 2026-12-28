@@ -407,11 +407,11 @@ function WorkspaceContent() {
               <p className="text-sm muted mb-4">Predictions are only shown for installed, validated, compatible models. Otherwise Ultron reports them as unavailable.</p>
               <div className="space-y-3">
                 {(models?.models ? Object.values(models.models) : []).map((m:any)=>(
-                  <div key={m.name} className="p-4 rounded-lg" style={{background:"#0d1522", border:"1px solid #1e2b3f"}}>
-                    <div className="flex items-center justify-between gap-3"><div><div className="font-medium">{m.name} <span className="muted text-xs">v{m.version}</span></div><div className="text-xs muted mt-1">{m.intended_use}</div></div>
-                      <button className="btn" onClick={async()=>{ try{ const r=await api.predict(m.name, recordingId, sessionId); setResults((prev:any)=>({...prev, model_prediction:r})); } catch(e:any){ setError(e.detail||String(e)); } }}>Check / Predict</button>
+                  <div key={m.model_id} className="p-4 rounded-lg" style={{background:"#0d1522", border:"1px solid #1e2b3f"}}>
+                    <div className="flex items-center justify-between gap-3"><div><div className="font-medium">{m.model_name} <span className="muted text-xs">v{m.version}</span></div><div className="text-xs muted mt-1">{m.description}</div></div>
+                      <button className="btn" onClick={async()=>{ try{ const r=await api.predict(m.model_id, recordingId, sessionId); setResults((prev:any)=>({...prev, model_prediction:r})); } catch(e:any){ setError(e.detail||String(e)); } }}>Check / Predict</button>
                     </div>
-                    <div className="text-xs muted mt-2">Classes: {(m.class_labels||[]).join(", ")} · Calibration: {m.calibration_status}</div>
+                    <div className="text-xs muted mt-2">Installed: {m.available ? "Yes" : "No (specification only)"} · Task: {m.task} · Required channels: {(m.required_channels||[]).join(", ")} · Min duration: {m.min_duration_sec} s · Min sampling rate: {m.required_sampling_rate} Hz</div>
                   </div>
                 ))}
               </div>
