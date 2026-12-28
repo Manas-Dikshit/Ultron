@@ -4,7 +4,10 @@ WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci
 COPY frontend ./
-ENV NEXT_TELEMETRY_DISABLED=1
+# Next.js rewrites are compiled into the build output, so the API target must
+# be set at build time for container-to-container networking.
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    ULTRON_API_URL=http://backend:8000
 RUN npm run build
 
 FROM node:22-alpine

@@ -2,6 +2,7 @@
 # Scientific / API runtime dependencies for Ultron.
 fastapi==0.141.1
 uvicorn==0.30.6
+python-multipart==0.0.20
 pydantic==2.9.2
 httpx==0.27.2
 numpy==2.4.6
