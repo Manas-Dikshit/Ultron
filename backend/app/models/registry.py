@@ -96,6 +96,7 @@ class ModelRegistry:
             inst = self.installed(mid)
             out[mid] = {
                 **spec,
+                "model_id": mid,
                 "available": inst is not None,
                 "installed_metadata": inst["metadata"] if inst else None,
                 "validation_metrics": inst["evaluation"] if inst else None,
