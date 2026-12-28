@@ -306,7 +306,10 @@ class PreprocessingEngine:
         X = X - X.mean(axis=0)
         ica = FastICA(n_components=n_comp, random_state=random_state, max_iter=500, tol=1e-4)
         sources = ica.fit_transform(X).T              # (components, samples_sub)
-        mixing = ica.mixing_matrix_                   # (channels, components)
+        # Recover the mixing matrix from the actual decomposed sources via least
+        # squares. sklearn >= 1.8 does not expose FastICA.mixing_matrix_, and this
+        # fit stays consistent with whitening and with source-space reconstruction.
+        mixing = np.linalg.lstsq(sources.T, X, rcond=None)[0].T  # (channels, components)
         # Topography = columns of mixing matrix normalized
         topographies = mixing / np.maximum(np.linalg.norm(mixing, axis=0, keepdims=True), 1e-12)
         variances = np.var(sources, axis=1)

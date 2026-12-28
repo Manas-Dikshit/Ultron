@@ -66,3 +66,27 @@ def test_preprocessing_status_and_invalid_step(client, csv_upload):
     bad = client.post(f"/api/v1/recordings/{rid}/preprocess", headers=headers,
                       json={"steps": [{"step_type": "nonexistent_step", "parameters": {}}]})
     assert bad.status_code == 400
+
+
+def test_ica_decomposition_api(client, csv_upload):
+    sf = 256.0
+    t = np.arange(0, 10, 1 / sf)
+    s1 = 10 * np.sin(2 * np.pi * 10 * t)
+    s2 = 7 * np.sin(2 * np.pi * 20 * t)
+    channels = {
+        "Fp1": s1 + 0.4 * s2,
+        "C3": 0.6 * s1 - 0.8 * s2,
+        "O1": 0.2 * s1 + s2,
+    }
+    headers, _, rid = csv_upload(sf=sf, duration=10.0, channels=channels)
+    r = client.post(f"/api/v1/recordings/{rid}/preprocess/ica", headers=headers,
+                    params={"n_components": 2})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["n_components"] == 2
+    assert len(j["components"]) == 2
+    for comp in j["components"]:
+        assert len(comp["topography"]) == 3
+        assert np.isfinite(comp["topography"]).all()
+        assert np.isfinite(comp["timeseries"]).all()
+        assert comp["variance"] > 0
