@@ -589,6 +589,11 @@ def read_recording_file(
             head = f.read(8)
         if head == b"\x1a\x0a" or head == b"EDF+   \x30" or head[:4] == b"EDF+":
             parsed = read_edf_file(path)
+        elif ext == ".eeg":
+            raise IngestionError(
+                "BrainVision .eeg files require the matching .vhdr header (and .vmrk markers, if any). "
+                "Upload the .vhdr together with its companion .eeg/.vmrk files."
+            )
         else:
             raise IngestionError(f"Unsupported or unrecognized EEG file format: {ext or '(no extension)'}")
     parsed.warnings.extend(validate_recording(parsed.data, parsed.sampling_rate))
