@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "../lib/api";
 
-type CsvPreview = { columns: string[]; preview: any[]; delimiter: string; row_count: number; numeric_columns: string[] };
+type CsvPreview = {
+  headers: string[];
+  sample_rows: string[][];
+  numeric_columns: string[];
+  inferred_time_column: string | null;
+  suggested_channel_columns: string[];
+};
 
 export default function HomePage() {
   const router = useRouter();
@@ -20,8 +26,8 @@ export default function HomePage() {
     delimiter: ",",
     has_header: true,
     time_column: "",
+    event_column: "",
     channel_columns: [] as string[],
-    transpose: false,
   });
 
   useEffect(() => { api.health().then(setHealth).catch(() => {}); api.capabilities().then(setCaps).catch(() => {}); }, []);
@@ -36,8 +42,11 @@ export default function HomePage() {
       try {
         const p = await api.inspectCsv(csv, csvConfig.delimiter, csvConfig.has_header);
         setCsvPreview(p);
-        const numeric = (p.numeric_columns || p.columns || []).filter((c: string) => c !== "time");
-        setCsvConfig(c => ({ ...c, channel_columns: numeric.slice(0, 64), time_column: p.columns?.includes("time") ? "time" : "" }));
+        setCsvConfig(c => ({
+          ...c,
+          channel_columns: (p.suggested_channel_columns || p.numeric_columns || []).slice(0, 64),
+          time_column: p.inferred_time_column || "",
+        }));
       } catch (e: any) {
         setError(e.detail || String(e));
       }
@@ -53,6 +62,7 @@ export default function HomePage() {
         ...csvConfig,
         sampling_rate: Number(csvConfig.sampling_rate),
         time_column: csvConfig.time_column || null,
+        event_column: csvConfig.event_column || null,
         channel_columns: csvConfig.channel_columns.length ? csvConfig.channel_columns : null,
       } : undefined;
       const res = await api.upload(files, cfg, localStorage.getItem("ultron_session"));
@@ -105,7 +115,7 @@ export default function HomePage() {
             {csvPreview && (
               <div className="mt-6 border-t pt-5" style={{borderColor:"var(--border)"}}>
                 <h3 className="font-medium mb-3">CSV configuration (required)</h3>
-                <div className="grid md:grid-cols-3 gap-3 mb-4">
+                <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
                   <label className="text-sm"><div className="muted mb-1">Sampling rate (Hz)</div>
                     <input type="number" min={0.1} step={0.1} value={csvConfig.sampling_rate} onChange={e=>setCsvConfig({...csvConfig, sampling_rate: Number(e.target.value)})} className="w-full" /></label>
                   <label className="text-sm"><div className="muted mb-1">Units</div>
@@ -115,19 +125,24 @@ export default function HomePage() {
                   <label className="text-sm"><div className="muted mb-1">Time column (optional)</div>
                     <select value={csvConfig.time_column} onChange={e=>setCsvConfig({...csvConfig, time_column: e.target.value})} className="w-full">
                       <option value="">None (use row index)</option>
-                      {csvPreview.columns.map(c => <option key={c} value={c}>{c}</option>)}
+                      {csvPreview.headers.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select></label>
+                  <label className="text-sm"><div className="muted mb-1">Event column (optional)</div>
+                    <select value={csvConfig.event_column} onChange={e=>setCsvConfig({...csvConfig, event_column: e.target.value})} className="w-full">
+                      <option value="">None</option>
+                      {csvPreview.headers.map(c => <option key={c} value={c}>{c}</option>)}
                     </select></label>
                 </div>
                 <div className="text-sm muted mb-2">Signal channels ({csvConfig.channel_columns.length} selected)</div>
                 <div className="flex flex-wrap gap-2 max-h-36 overflow-auto p-2 rounded" style={{background:"#0b1220"}}>
-                  {csvPreview.numeric_columns?.map(c => (
+                  {csvPreview.numeric_columns?.filter(c => c !== csvConfig.time_column && c !== csvConfig.event_column).map(c => (
                     <button key={c} onClick={()=>toggleChannel(c)} className="pill" style={{borderColor: csvConfig.channel_columns.includes(c)?"var(--primary)":"var(--border)", color: csvConfig.channel_columns.includes(c)?"#cfe0ff":"var(--muted)"}}>{c}</button>
                   ))}
                 </div>
                 <div className="mt-4 overflow-auto text-xs mono">
                   <table className="w-full" style={{borderCollapse:"collapse"}}>
-                    <thead><tr>{csvPreview.columns.slice(0,8).map(c=><th key={c} className="text-left p-2 muted" style={{borderBottom:"1px solid var(--border)"}}>{c}</th>)}</tr></thead>
-                    <tbody>{csvPreview.preview.slice(0,4).map((row,i)=><tr key={i}>{csvPreview.columns.slice(0,8).map(c=><td key={c} className="p-2" style={{borderBottom:"1px solid #182235"}}>{String(row[c] ?? "")}</td>)}</tr>)}</tbody>
+                    <thead><tr>{csvPreview.headers.slice(0,8).map((c,idx)=><th key={`${c}-${idx}`} className="text-left p-2 muted" style={{borderBottom:"1px solid var(--border)"}}>{c}</th>)}</tr></thead>
+                    <tbody>{csvPreview.sample_rows.slice(1,5).map((row,i)=><tr key={i}>{csvPreview.headers.slice(0,8).map((c,idx)=><td key={`${c}-${idx}`} className="p-2" style={{borderBottom:"1px solid #182235"}}>{String(row[idx] ?? "")}</td>)}</tr>)}</tbody>
                   </table>
                 </div>
               </div>
@@ -144,7 +159,7 @@ export default function HomePage() {
             <div className="card p-6">
               <h3 className="font-medium mb-3">What you get</h3>
               <ul className="space-y-2 text-sm muted">
-                {["Raw signal validation and quality assessment","Configurable, non-destructive preprocessing","Spectral, time-frequency, connectivity and statistics","ERP and event analysis when markers exist","Evidence-typed findings (measured/computed/predicted/unavailable)","Reproducible JSON/PDF/CSV exports"].map(x=><li key={x} className="flex gap-2"><span style={{color:"var(--teal)"}}>â–¸</span><span>{x}</span></li>)}
+                {["Raw signal validation and quality assessment","Configurable, non-destructive preprocessing","Spectral, time-frequency, connectivity and statistics","ERP and event analysis when markers exist","Evidence-typed findings (measured/computed/predicted/unavailable)","Reproducible JSON/PDF/CSV exports"].map(x=><li key={x} className="flex gap-2"><span style={{color:"var(--teal)"}}>▸</span><span>{x}</span></li>)}
               </ul>
             </div>
             <div className="card p-6">
