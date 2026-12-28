@@ -264,9 +264,9 @@ function WorkspaceContent() {
                 </div>
                 {rec?.warnings?.length > 0 && <div className="mt-4"><div className="text-sm font-medium mb-2">Warnings</div><ul className="text-xs muted space-y-1">{(rec?.warnings||[]).map((w:string,i:number)=><li key={i}>• {w}</li>)}</ul></div>}
                 <div className="mt-5 flex gap-2 flex-wrap">
-                  <button className="btn" onClick={()=>runAnalysis("quality",{}, "Quality")}>Run quality</button>
-                  <button className="btn" onClick={()=>runAnalysis("frequency",{}, "Spectrum")}>Run spectrum</button>
-                  <button className="btn" onClick={()=>runAnalysis("connectivity",{}, "Connectivity")}>Run connectivity</button>
+                  <button className="btn" onClick={()=>runAnalysis("quality",{}, "Quality")} disabled={!!busy}>{busy==="quality"?"Computing...":"Run quality"}</button>
+                  <button className="btn" onClick={()=>runAnalysis("frequency",{}, "Spectrum")} disabled={!!busy}>{busy==="frequency"?"Computing...":"Run spectrum"}</button>
+                  <button className="btn" onClick={()=>runAnalysis("connectivity",{}, "Connectivity")} disabled={!!busy}>{busy==="connectivity"?"Computing...":"Run connectivity"}</button>
                 </div>
               </div>
             </div>
@@ -277,7 +277,7 @@ function WorkspaceContent() {
               <div className="flex flex-wrap items-end gap-3 mb-4">
                 <div><div className="text-xs muted mb-1">Start (s)</div><input type="number" min={0} step={0.5} value={start} onChange={e=>setStart(Number(e.target.value))} style={{width:110}} /></div>
                 <div><div className="text-xs muted mb-1">Duration (s)</div><input type="number" min={0.5} step={0.5} value={duration} onChange={e=>setDuration(Number(e.target.value))} style={{width:110}} /></div>
-                <button className="btn btn-primary" onClick={loadSignal} disabled={busy==="signal"}>{busy==="signal"?"Loading...":"Load window"}</button>
+                <button className="btn btn-primary" onClick={loadSignal} disabled={!!busy}>{busy==="signal"?"Loading...":"Load window"}</button>
                 <label className="text-xs muted flex items-center gap-2"><input type="checkbox" checked={showProcessed} onChange={e=>setShowProcessed(e.target.checked)} /> processed</label>
                 <button className="btn" onClick={()=>api.exportSignal(recordingId, sessionId, showProcessed).catch((e:any)=>setError(String(e)))}>Export signal CSV</button>
                 <div className="muted text-xs ml-auto">Peak-preserving display downsampling; analysis uses full-resolution samples.</div>
@@ -292,7 +292,7 @@ function WorkspaceContent() {
           {tab === "Quality" && (
             <div className="space-y-5">
               <div className="card p-5">
-                <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Signal quality assessment</h2><button className="btn" onClick={()=>runAnalysis("quality",{}, "Quality")}>Recompute</button></div>
+                <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Signal quality assessment</h2><button className="btn" onClick={()=>runAnalysis("quality",{}, "Quality")} disabled={!!busy}>{busy==="quality"?"Computing...":"Recompute"}</button></div>
                 {quality ? (
                   <>
                     <div className="grid md:grid-cols-4 gap-3 mb-4">
@@ -322,7 +322,7 @@ function WorkspaceContent() {
           {tab === "Spectrum" && (
             <div className="space-y-5">
               <div className="card p-5">
-                <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Power spectral density (Welch)</h2><button className="btn" onClick={()=>runAnalysis("frequency",{}, "Spectrum")}>Compute</button></div>
+                <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Power spectral density (Welch)</h2><button className="btn" onClick={()=>runAnalysis("frequency",{}, "Spectrum")} disabled={!!busy}>{busy==="frequency"?"Computing...":"Compute"}</button></div>
                 {psdFig ? <Plot {...psdFig} style={{width:"100%"}} useResizeHandler /> : <div className="muted text-sm">Run frequency analysis to compute PSD and band powers from the real signal.</div>}
               </div>
               <div className="card p-5">
@@ -335,7 +335,7 @@ function WorkspaceContent() {
 
           {tab === "Time-Frequency" && (
             <div className="card p-5">
-              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Time-frequency (STFT)</h2><button className="btn" onClick={()=>runAnalysis("time_frequency",{method:"stft"}, "Time-Frequency")}>Compute</button></div>
+              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Time-frequency (STFT)</h2><button className="btn" onClick={()=>runAnalysis("time_frequency",{method:"stft"}, "Time-Frequency")} disabled={!!busy}>{busy==="time_frequency"?"Computing...":"Compute"}</button></div>
               {tfFig ? <Plot {...tfFig} style={{width:"100%"}} useResizeHandler /> : <div className="muted text-sm">{tf && !tf.available ? tf.reason : "Compute a spectrogram to view frequency content over time."}</div>}
             </div>
           )}
@@ -348,7 +348,7 @@ function WorkspaceContent() {
                   <select value={topoBand} onChange={e=>setTopoBand(e.target.value)}>
                     {["delta","theta","alpha","beta","gamma"].map(b=><option key={b} value={b}>{b}</option>)}
                   </select>
-                  <button className="btn" onClick={()=>runAnalysis("topography",{}, "Brain Map")}>Compute maps</button>
+                  <button className="btn" onClick={()=>runAnalysis("topography",{}, "Brain Map")} disabled={!!busy}>{busy==="topography"?"Computing...":"Compute maps"}</button>
                 </div>
               </div>
               {topoFig ? <Plot {...topoFig} style={{width:"100%"}} useResizeHandler /> : <div className="muted text-sm">{topoBandData && !topoBandData.available ? topoBandData.reason : "Topography requires electrode positions (10-20 or embedded positions). If unavailable, Ultron reports UNAVAILABLE rather than guessing."}</div>}
@@ -359,7 +359,7 @@ function WorkspaceContent() {
 
           {tab === "Connectivity" && (
             <div className="card p-5">
-              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Functional connectivity</h2><button className="btn" onClick={()=>runAnalysis("connectivity",{method:"pearson"}, "Connectivity")}>Compute Pearson</button></div>
+              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Functional connectivity</h2><button className="btn" onClick={()=>runAnalysis("connectivity",{method:"pearson"}, "Connectivity")} disabled={!!busy}>{busy==="connectivity"?"Computing...":"Compute Pearson"}</button></div>
               {connFig ? <Plot {...connFig} style={{width:"100%"}} useResizeHandler /> : <div className="muted text-sm">{conn && !conn.available ? conn.reason : "Compute connectivity to see a channel-by-channel matrix and graph metrics."}</div>}
               {conn?.graph_metrics && <div className="grid md:grid-cols-4 gap-3 mt-4">
                 <Stat label="Density" value={conn.graph_metrics.density?.toFixed?.(4)} />
@@ -373,7 +373,7 @@ function WorkspaceContent() {
 
           {tab === "Statistics" && (
             <div className="card p-5">
-              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Statistical & complexity features</h2><button className="btn" onClick={()=>runAnalysis("statistics",{}, "Statistics")}>Compute</button></div>
+              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Statistical & complexity features</h2><button className="btn" onClick={()=>runAnalysis("statistics",{}, "Statistics")} disabled={!!busy}>{busy==="statistics"?"Computing...":"Compute"}</button></div>
               {results.statistics?.channels ? (
                 <div className="overflow-auto">
                   <table className="w-full text-sm">
@@ -392,7 +392,7 @@ function WorkspaceContent() {
 
           {tab === "Events" && (
             <div className="card p-5">
-              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Events / epochs</h2><button className="btn" onClick={()=>runAnalysis("erp",{}, "Events")}>Compute ERP</button></div>
+              <div className="flex items-center justify-between mb-3"><h2 className="font-medium">Events / epochs</h2><button className="btn" onClick={()=>runAnalysis("erp",{}, "Events")} disabled={!!busy}>{busy==="erp"?"Computing...":"Compute ERP"}</button></div>
               {results.erp ? (
                 results.erp.available ? <div className="text-sm muted">ERP computed for {Object.keys(results.erp.channels||{}).length} channels. Conditions: {Object.keys(results.erp.conditions||{}).join(", ") || "n/a"}.</div>
                 : <div className="muted text-sm">{results.erp.reason}</div>
